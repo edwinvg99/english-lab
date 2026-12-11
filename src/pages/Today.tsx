@@ -2,11 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ComponentType } from 'react'
 import { Link } from 'react-router-dom'
 import { ManualLogDialog } from '../components/ManualLogDialog'
-import { IconArrowRight, IconCheck, IconFlame, IconGrammar, IconHeadphones, IconKeyboard, IconMic, IconPen, IconPlus, IconReview } from '../components/icons'
+import { IconArrowRight, IconCheck, IconFlame, IconGrammar, IconHeadphones, IconKeyboard, IconMic, IconPen, IconPlus, IconReview, IconTarget } from '../components/icons'
 import { Button, ProgressBar } from '../components/ui'
 import { useSettings } from '../hooks/useSettings'
 import { db } from '../lib/db'
 import { dayKey, formatMinutes, streak } from '../lib/dates'
+import { daysSince } from '../lib/level'
 import { dueCount, newItemsForToday } from '../lib/srs'
 import type { ActivityKind } from '../lib/types'
 
@@ -101,6 +102,9 @@ export function Today() {
   const due = useLiveQuery(() => dueCount(), []) ?? 0
   const fresh = useLiveQuery(() => newItemsForToday().then((i) => i.length), [settings.newPerDay]) ?? 0
   const known = useLiveQuery(() => db.cards.count(), []) ?? 0
+  const lastTest = useLiveQuery(async () => (await db.levelTests.orderBy('at').last()) ?? null, [])
+  const testDays = lastTest === undefined ? 0 : daysSince(lastTest?.at)
+  const testDue = testDays === null || testDays >= 30
 
   const secondsBy = (kinds: ActivityKind[]) => logs.filter((l) => kinds.includes(l.kind)).reduce((a, l) => a + l.seconds, 0)
   const total = logs.reduce((a, l) => a + l.seconds, 0)
@@ -158,6 +162,22 @@ export function Today() {
           <IconArrowRight size={18} />
         </span>
       </Link>
+
+      {testDue && (
+        <Link
+          to="/nivel"
+          className="group mt-3 flex items-center justify-between rounded-2xl border border-line px-5 py-4 transition-colors hover:border-line-strong"
+        >
+          <div className="flex items-center gap-4">
+            <IconTarget size={20} className="text-accent" />
+            <div>
+              <p className="text-[15px] font-medium">{lastTest ? 'Toca la prueba mensual de nivel' : 'Mide tu punto de partida'}</p>
+              <p className="mt-0.5 text-sm text-muted">10 minutos: vocabulario, gramática y escucha.</p>
+            </div>
+          </div>
+          <IconArrowRight size={16} className="text-muted transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      )}
 
       <section className="mt-14">
         <div className="mb-5 flex items-end justify-between">

@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.4.0 — fases 0 a 5, 9 y 10 completas.
+**Estado actual:** v0.5.0 — fases 0 a 5 y 9 a 11 completas. Faltan las fases de IA (6 a 8).
 
 ---
 
@@ -87,9 +87,9 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Preguntas de comprensión con explicación
 
 ## Fase 11 — Medición de nivel
-- [ ] Prueba de nivel inicial
-- [ ] Prueba mensual y gráfica de evolución
-- [ ] Estimación de vocabulario conocido
+- [x] Prueba de nivel inicial (vocabulario sí/no con palabras inventadas, gramática A1–C1 y escucha)
+- [x] Prueba mensual (aviso en Hoy a los 30 días) y gráfica de evolución
+- [x] Estimación de vocabulario conocido por bandas de frecuencia
 
 ## Ideas para después
 - Sincronizar progreso entre dispositivos (Supabase)

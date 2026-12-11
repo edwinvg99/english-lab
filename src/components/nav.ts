@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { IconBook, IconChart, IconGrammar, IconHeadphones, IconKeyboard, IconMic, IconRead, IconReview, IconToday } from './icons'
+import { IconBook, IconChart, IconGrammar, IconHeadphones, IconKeyboard, IconMic, IconRead, IconReview, IconTarget, IconToday } from './icons'
 
 export interface NavItem {
   to: string
@@ -25,6 +25,7 @@ export const PRACTICE: NavItem[] = [
 export const YOU: NavItem[] = [
   { to: '/biblioteca', label: 'Biblioteca', icon: IconBook, description: 'Todas tus palabras y su dominio.' },
   { to: '/progreso', label: 'Progreso', icon: IconChart, description: 'Racha, tiempo y precisión.' },
+  { to: '/nivel', label: 'Nivel', icon: IconTarget, description: 'Prueba mensual de nivel y vocabulario.' },
 ]
 
 /** Rutas de sesión a pantalla completa, sin navegación que distraiga. */

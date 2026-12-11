@@ -13,6 +13,8 @@ const Grammar = page(() => import('./pages/Grammar'), 'Grammar')
 const GrammarLesson = page(() => import('./pages/GrammarLesson'), 'GrammarLesson')
 const GrammarSession = page(() => import('./pages/GrammarSession'), 'GrammarSession')
 const PracticeHub = page(() => import('./pages/PracticeHub'), 'PracticeHub')
+const LevelTest = page(() => import('./pages/LevelTest'), 'LevelTest')
+const LevelTestSession = page(() => import('./pages/LevelTestSession'), 'LevelTestSession')
 const Reading = page(() => import('./pages/Reading'), 'Reading')
 const ReadingText = page(() => import('./pages/ReadingText'), 'ReadingText')
 const Shadowing = page(() => import('./pages/Shadowing'), 'Shadowing')
@@ -55,6 +57,8 @@ export default function App() {
           <Route path="practicar" element={<PracticeHub />} />
           <Route path="hablar" element={<Shadowing />} />
           <Route path="lectura" element={<Reading />} />
+          <Route path="nivel" element={<LevelTest />} />
+          <Route path="nivel/sesion" element={<LevelTestSession />} />
           <Route path="lectura/:id" element={<ReadingText />} />
           <Route path="hablar/sesion" element={<ShadowingSession />} />
           <Route path="biblioteca" element={<Library />} />

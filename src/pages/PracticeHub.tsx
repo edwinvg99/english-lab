@@ -9,7 +9,7 @@ export function PracticeHub() {
     <div className="animate-rise">
       <PageHeader eyebrow="Elige qué entrenar" title="Practicar" />
       <div className="grid gap-3 sm:grid-cols-2">
-        {[...PRACTICE, YOU[0]].map(({ to, label, icon: Icon, description }) => (
+        {[...PRACTICE, YOU[0], YOU[2]].map(({ to, label, icon: Icon, description }) => (
           <Link key={to} to={to} className="panel group flex items-center gap-4 p-5 transition-colors hover:border-line-strong">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line text-muted group-hover:text-fg">
               <Icon size={19} />
