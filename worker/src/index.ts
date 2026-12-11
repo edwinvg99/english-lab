@@ -65,9 +65,23 @@ export function rateLimited(ip: string, limit: number, now = Date.now()): boolea
   return entry.count > limit
 }
 
-async function callGemini(env: Env, req: ChatRequest): Promise<string> {
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash'
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta'
+
+/** Modelo elegido automáticamente cuando el configurado ya no existe (se recuerda mientras viva el isolate). */
+let fallbackModel: string | null = null
+
+/** Entre los modelos disponibles, el Flash estable más reciente que genere texto. */
+export function pickFlash(models: { name: string; supportedGenerationMethods?: string[] }[]): string | null {
+  const ids = models
+    .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+    .map((m) => m.name.replace(/^models\//, ''))
+    .filter((id) => /^gemini-[\d.]+-flash$/.test(id))
+  ids.sort((a, b) => parseFloat(b.slice(7)) - parseFloat(a.slice(7)))
+  return ids[0] ?? null
+}
+
+async function generate(env: Env, model: string, req: ChatRequest): Promise<Response> {
+  return fetch(`${GEMINI}/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify({
@@ -79,7 +93,22 @@ async function callGemini(env: Env, req: ChatRequest): Promise<string> {
       },
     }),
   })
-  if (!res.ok) throw new Error(`Proveedor respondió ${res.status}`)
+}
+
+async function callGemini(env: Env, req: ChatRequest): Promise<string> {
+  if (!env.GEMINI_API_KEY) throw new Error('Falta el secreto GEMINI_API_KEY en el worker')
+  let res = await generate(env, fallbackModel ?? (env.GEMINI_MODEL || 'gemini-2.5-flash'), req)
+  if (res.status === 404 && !fallbackModel) {
+    const list = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': env.GEMINI_API_KEY } })
+    const data = (await list.json().catch(() => ({}))) as { models?: { name: string; supportedGenerationMethods?: string[] }[] }
+    fallbackModel = pickFlash(data.models ?? [])
+    if (fallbackModel) res = await generate(env, fallbackModel, req)
+  }
+  if (!res.ok) {
+    // El mensaje de Gemini ayuda a diagnosticar (modelo inexistente, clave inválida, cuota). Nunca incluye la clave.
+    const detail = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message
+    throw new Error(`Proveedor respondió ${res.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`)
+  }
   const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
   if (!text) throw new Error('Respuesta vacía del proveedor')

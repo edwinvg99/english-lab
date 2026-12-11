@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import worker, { rateLimited, validate, type Env } from './index'
+import worker, { pickFlash, rateLimited, validate, type Env } from './index'
 
 const env: Env = { GEMINI_API_KEY: 'k', APP_TOKEN: 't', ALLOWED_ORIGINS: 'https://app.test' }
 const body = { system: 's', messages: [{ role: 'user', text: 'hi' }] }
@@ -53,5 +53,21 @@ describe('worker', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).not.toContain('k')
     expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('k')
+  })
+})
+
+describe('pickFlash', () => {
+  it('elige el Flash estable más reciente', () => {
+    const g = ['generateContent']
+    expect(
+      pickFlash([
+        { name: 'models/gemini-2.5-flash', supportedGenerationMethods: g },
+        { name: 'models/gemini-3.0-flash', supportedGenerationMethods: g },
+        { name: 'models/gemini-3.5-flash-preview', supportedGenerationMethods: g },
+        { name: 'models/gemini-3.5-pro', supportedGenerationMethods: g },
+        { name: 'models/embedding-001', supportedGenerationMethods: ['embedContent'] },
+      ]),
+    ).toBe('gemini-3.0-flash')
+    expect(pickFlash([])).toBeNull()
   })
 })
