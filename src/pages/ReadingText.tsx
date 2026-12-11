@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
 import { IconArrowRight, IconCheck, IconClose, IconSpeaker, IconTurtle } from '../components/icons'
@@ -8,7 +8,9 @@ import { textById, type ReadingText as Text } from '../data/reading'
 import { useActivityTimer } from '../hooks/useActivityTimer'
 import { useSpeak } from '../hooks/useSpeak'
 import { db } from '../lib/db'
-import { indexItems, lookup, segment, sentenceAt, type Lookup } from '../lib/reading'
+import { sentenceAt, type Lookup } from '../lib/reading'
+import { translateWord } from '../lib/translate'
+import { HoverText } from '../components/HoverText'
 import { slug } from '../lib/text'
 import type { Item } from '../lib/types'
 
@@ -16,6 +18,7 @@ interface Picked {
   word: string
   sentence: string
   found?: Lookup
+  loading?: boolean
 }
 
 export function ReadingText() {
@@ -36,10 +39,7 @@ function Reader({ text }: { text: Text }) {
   const { say, speaking } = useSpeak()
   const [picked, setPicked] = useState<Picked | null>(null)
   const [showEs, setShowEs] = useState(false)
-  const items = useLiveQuery(() => db.items.toArray(), [])
   const cards = useLiveQuery(async () => new Set((await db.cards.toCollection().primaryKeys()) as string[]), [])
-  const index = useMemo(() => indexItems(items ?? []), [items])
-  const phrases = useMemo(() => Object.keys(text.glossary), [text])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPicked(null)
@@ -47,8 +47,13 @@ function Reader({ text }: { text: Text }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const pick = (word: string, key: string, paragraph: string, pos: number) => {
-    setPicked({ word, sentence: sentenceAt(paragraph, pos), found: lookup(key, text.glossary, index) })
+  const pick = async (word: string, paragraph: string, pos: number) => {
+    const sentence = sentenceAt(paragraph, pos)
+    setPicked({ word, sentence, loading: true })
+    const t = await translateWord(word, sentence, text.glossary)
+    setPicked((cur) =>
+      cur?.word === word ? { word, sentence, found: t ? { key: t.base, es: t.es, item: t.item } : undefined } : cur,
+    )
   }
 
   return (
@@ -72,21 +77,7 @@ function Reader({ text }: { text: Text }) {
         {text.paragraphs.map((p, pi) => (
           <div key={pi} className="group relative">
             <p className="text-xl leading-[1.85] text-fg/90 sm:text-[1.35rem]">
-              {segment(p, phrases).map((s, si) =>
-                s.key ? (
-                  <button
-                    key={si}
-                    onClick={() => pick(s.text, s.key!, p, s.start)}
-                    className={`rounded-md px-[1px] transition-colors hover:bg-accent-soft hover:text-accent ${
-                      picked?.word === s.text ? 'bg-accent-soft text-accent' : ''
-                    } ${s.text.includes(' ') ? 'underline decoration-line-strong decoration-dotted underline-offset-[6px]' : ''}`}
-                  >
-                    {s.text}
-                  </button>
-                ) : (
-                  <span key={si}>{s.text}</span>
-                ),
-              )}
+              <HoverText text={p} glossary={text.glossary} onWordClick={(word, start) => void pick(word, p, start)} />
             </p>
             <div className="mt-2 flex gap-2 opacity-60 transition-opacity group-hover:opacity-100">
               <IconButton label="Escuchar párrafo" className="size-8" active={speaking} onClick={() => say(p)}>
@@ -169,7 +160,7 @@ function WordSheet({
               <IconSpeaker size={16} />
             </button>
           </div>
-          <p className="mt-1 text-lg text-accent">{found ? found.es : 'Sin traducción guardada'}</p>
+          <p className="mt-1 text-lg text-accent">{found ? found.es : picked.loading ? 'Traduciendo…' : 'Sin traducción'}</p>
           <p className="mt-2 truncate text-sm text-faint" title={picked.sentence}>
             {picked.sentence}
           </p>

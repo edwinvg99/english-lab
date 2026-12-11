@@ -10,6 +10,7 @@ import { AiError, chat, reviewConversation, userLevel, type ChatMessage } from '
 import { db } from '../lib/db'
 import { conversationSystem } from '../lib/prompts'
 import { listen, recognitionSupported } from '../lib/recognition'
+import { HoverText } from '../components/HoverText'
 
 export function ConversationSession() {
   const [params] = useSearchParams()
@@ -127,7 +128,7 @@ function Chat({ scenario }: { scenario: Scenario }) {
                 m.role === 'user' ? 'rounded-br-md bg-accent-soft text-fg' : 'rounded-bl-md border border-line bg-surface'
               }`}
             >
-              {m.text}
+              {m.role === 'assistant' ? <HoverText text={m.text} /> : m.text}
               {m.role === 'assistant' && (
                 <button
                   onClick={() => say(m.text)}

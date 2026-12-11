@@ -9,6 +9,7 @@ import { dayKey } from '../lib/dates'
 import { db } from '../lib/db'
 import { JOURNAL_SYSTEM } from '../lib/prompts'
 import type { JournalEntry } from '../lib/types'
+import { HoverText } from '../components/HoverText'
 
 const PROMPTS = [
   'What did you work on today?',
@@ -130,7 +131,9 @@ export function Journal() {
                 </div>
                 <div className="panel border-accent/30 p-5">
                   <p className="eyebrow mb-3 text-accent">Versión corregida</p>
-                  <p className="whitespace-pre-wrap leading-relaxed">{entry.corrected}</p>
+                  <p className="whitespace-pre-wrap leading-relaxed">
+                    <HoverText text={entry.corrected} />
+                  </p>
                 </div>
               </div>
               {entry.summary && <p className="mt-6 border-l border-accent/40 pl-4 leading-relaxed">{entry.summary}</p>}

@@ -64,6 +64,17 @@ Para agregar vocabulario, añade filas o un mazo nuevo en `src/data/vocab.ts` y 
 
 El plan por fases y lo que sigue está en [TASKS.md](TASKS.md).
 
+## Traducción al pasar el cursor
+
+Las palabras en inglés de lecturas, conversaciones, gramática, shadowing y correcciones muestran su traducción al pasar
+el cursor (o al tocarlas). El orden de búsqueda es: glosario del texto y tu mazo → diccionario sin conexión →
+traducciones guardadas → IA (solo al hacer clic, y el resultado se guarda).
+
+El diccionario sin conexión (`public/dict-en-es.json`, ~26 000 palabras) se genera con
+`scripts/build-dictionary.py` invirtiendo [doozan/spanish_data](https://github.com/doozan/spanish_data), construido a
+partir de [Wiktionary](https://en.wiktionary.org). Licencia de esos datos: CC BY 4.0 (doozan) sobre contenido de
+Wiktionary (CC BY-SA). Gracias a ambos proyectos.
+
 ## Despliegue
 
 Cada push a `main` ejecuta las pruebas, compila y publica en GitHub Pages

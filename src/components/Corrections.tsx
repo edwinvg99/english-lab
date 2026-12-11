@@ -6,6 +6,7 @@ import { slug } from '../lib/text'
 import type { Correction } from '../lib/types'
 import { IconCheck } from './icons'
 import { Button, Tag } from './ui'
+import { HoverText } from './HoverText'
 
 /** Lista de correcciones: lo que escribiste, la versión correcta y por qué, con opción de llevarlas al mazo. */
 export function Corrections({ items }: { items: Correction[] }) {
@@ -28,7 +29,9 @@ export function Corrections({ items }: { items: Correction[] }) {
         {items.map((c, i) => (
           <li key={i} className="panel p-5">
             <p className="text-[17px] text-bad line-through decoration-bad/50">{c.original}</p>
-            <p className="mt-1.5 text-[17px] text-ok">{c.corrected}</p>
+            <p className="mt-1.5 text-[17px] text-ok">
+              <HoverText text={c.corrected} />
+            </p>
             <p className="mt-3 text-sm leading-relaxed text-muted">{c.explanation}</p>
             <div className="mt-4 flex items-center justify-between gap-3">
               {c.es ? <p className="text-sm text-faint">{c.es}</p> : <span />}

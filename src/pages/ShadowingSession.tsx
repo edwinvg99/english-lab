@@ -15,6 +15,7 @@ import { shuffle } from '../lib/random'
 import { listen, recognitionSupported } from '../lib/recognition'
 import { soundError, soundSuccess } from '../lib/sound'
 import type { ShadowSource } from './modes'
+import { HoverText } from '../components/HoverText'
 
 interface Line {
   id: string
@@ -217,7 +218,7 @@ function ShadowStep({ line, showText, onDone }: { line: Line; showText: boolean;
                       {w.word}{' '}
                     </span>
                   ))
-                : line.en}
+                : <HoverText text={line.en} />}
             </p>
           ) : (
             <p className="text-lg text-faint">Texto oculto: escucha con atención</p>

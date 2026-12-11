@@ -67,3 +67,13 @@ describe('textos de lectura', () => {
     }
   })
 })
+
+describe('diccionario sin conexión', () => {
+  it('encuentra la forma base', async () => {
+    const { lookupDictionary } = await import('./translate')
+    const dict = { run: 'correr', child: 'niño', 'as soon as': 'tan pronto como' }
+    expect(lookupDictionary(dict, 'running')).toEqual({ base: 'run', es: 'correr' })
+    expect(lookupDictionary(dict, 'as soon as')?.es).toBe('tan pronto como')
+    expect(lookupDictionary(dict, 'zzz')).toBeNull()
+  })
+})

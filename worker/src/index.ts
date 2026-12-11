@@ -97,30 +97,52 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** Errores pasajeros del proveedor: saturación, límite momentáneo o fallo interno. */
 const transient = (status: number) => status === 503 || status === 429 || status === 500
 
+/** Si el modelo no acepta apagar el razonamiento, se deja de enviar esa opción. */
+let thinkingUnsupported = false
+// Nota: si algún modelo no acepta estas opciones, se reintenta sin ellas (ver abajo).
+
 async function generate(env: Env, model: string, req: ChatRequest): Promise<Response> {
-  return fetch(`${GEMINI}/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: req.system }] },
-      contents: req.messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
-      generationConfig: {
-        temperature: req.temperature ?? 0.7,
-        ...(req.json ? { responseMimeType: 'application/json' } : {}),
-      },
-    }),
-  })
+  const send = (withThinking: boolean) =>
+    fetch(`${GEMINI}/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: req.system }] },
+        contents: req.messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
+        generationConfig: {
+          temperature: req.temperature ?? 0.7,
+          ...(req.json ? { responseMimeType: 'application/json' } : {}),
+          // Respuestas cortas de conversación: sin razonamiento extra, mucho más rápidas.
+          // Gemini 3 usa thinkingLevel; los anteriores, thinkingBudget.
+          ...(withThinking
+            ? { thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 } }
+            : {}),
+        },
+      }),
+    })
+  if (thinkingUnsupported) return send(false)
+  const res = await send(true)
+  if (res.status === 400) {
+    const message = ((await res.clone().json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? ''
+    if (/thinking/i.test(message)) {
+      thinkingUnsupported = true
+      return send(false)
+    }
+  }
+  return res
 }
 
-async function callGemini(env: Env, req: ChatRequest): Promise<string> {
+async function callGemini(env: Env, req: ChatRequest, trace: string[] = []): Promise<string> {
   if (!env.GEMINI_API_KEY) throw new Error('Falta el secreto GEMINI_API_KEY en el worker')
-  let model = fallbackModel ?? (env.GEMINI_MODEL || 'gemini-2.5-flash')
+  let model = fallbackModel ?? (env.GEMINI_MODEL || 'gemini-3.8-flash')
   let res = await generate(env, model, req)
+  trace.push(`${model}:${res.status}`)
 
   // Modelo retirado: elegir el Flash disponible más reciente.
   if (res.status === 404 && !fallbackModel) {
     fallbackModel = pickFlash(await listModels(env))
     if (fallbackModel) res = await generate(env, (model = fallbackModel), req)
+    trace.push(`${model}:${res.status}`)
   }
 
   // Saturación: reintentar con espera y, si sigue, probar otros modelos Flash.
@@ -128,10 +150,12 @@ async function callGemini(env: Env, req: ChatRequest): Promise<string> {
     if (!transient(res.status)) break
     await sleep(wait)
     res = await generate(env, model, req)
+    trace.push(`${model}:${res.status}`)
   }
   if (transient(res.status)) {
     for (const other of flashModels(await listModels(env)).filter((id) => id !== model).slice(0, 3)) {
       res = await generate(env, other, req)
+      trace.push(`${other}:${res.status}`)
       if (!transient(res.status)) break
     }
   }
@@ -156,6 +180,7 @@ function cors(origin: string | null, env: Env): Record<string, string> {
     'access-control-allow-methods': 'POST, OPTIONS',
     'access-control-allow-headers': 'content-type, x-app-token',
     'access-control-max-age': '86400',
+    'access-control-expose-headers': 'x-ai-trace',
     vary: 'origin',
   }
 }
@@ -189,8 +214,11 @@ export default {
     if (problem) return json({ error: problem }, 400, headers)
 
     try {
-      const text = await callGemini(env, body as ChatRequest)
-      return json({ text }, 200, headers)
+      const trace: string[] = []
+      const started = Date.now()
+      const text = await callGemini(env, body as ChatRequest, trace)
+      // Diagnóstico: qué modelo respondió, intentos y tiempo (sin datos sensibles).
+      return json({ text }, 200, { ...headers, 'x-ai-trace': `${trace.join(',')} ${Date.now() - started}ms` })
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : 'Error del proveedor' }, 502, headers)
     }

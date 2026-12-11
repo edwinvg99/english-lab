@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.6.0 — fases 0 a 11 completas. Para activar la IA falta publicar el worker (ver `worker/README.md`).
+**Estado actual:** v0.7.0 — fases 0 a 11 completas, IA conectada y traducción al pasar el cursor.
 
 ---
 
@@ -91,6 +91,10 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Prueba de nivel inicial (vocabulario sí/no con palabras inventadas, gramática A1–C1 y escucha)
 - [x] Prueba mensual (aviso en Hoy a los 30 días) y gráfica de evolución
 - [x] Estimación de vocabulario conocido por bandas de frecuencia
+
+## Extras
+- [x] Traducción al pasar el cursor: mazo, glosario y diccionario sin conexión (Wiktionary); IA solo con clic
+- [x] Worker: reintentos ante saturación de Gemini, modelo de respaldo y razonamiento apagado para respuestas rápidas
 
 ## Ideas para después
 - Sincronizar progreso entre dispositivos (Supabase)

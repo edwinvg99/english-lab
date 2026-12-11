@@ -7,6 +7,7 @@ import { LESSONS, lessonById } from '../data/grammar'
 import { useActivityTimer } from '../hooks/useActivityTimer'
 import { db } from '../lib/db'
 import { formatInterval } from '../lib/srs'
+import { HoverText } from '../components/HoverText'
 
 export function GrammarLesson() {
   const { id = '' } = useParams()
@@ -62,7 +63,9 @@ export function GrammarLesson() {
           {lesson.examples.map(([en, es]) => (
             <li key={en} className="panel flex items-start justify-between gap-4 p-5">
               <div>
-                <p className="text-lg">{en}</p>
+                <p className="text-lg">
+                  <HoverText text={en} />
+                </p>
                 <p className="mt-1 text-sm text-muted">{es}</p>
               </div>
               <SpeakButton text={en} />
