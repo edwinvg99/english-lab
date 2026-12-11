@@ -1,0 +1,136 @@
+/**
+ * Backend mínimo de English Lab para la IA (Cloudflare Worker).
+ *
+ * - Guarda la clave del proveedor como secreto: nunca llega al navegador.
+ * - Solo atiende al origen de la app y a quien envíe el token de acceso (APP_TOKEN).
+ * - Limita peticiones por minuto y el tamaño de cada conversación.
+ *
+ * El cliente envía mensajes ya armados (sistema + historial) y recibe texto.
+ */
+
+export interface Env {
+  GEMINI_API_KEY: string
+  /** Token compartido con la app (Ajustes → IA). */
+  APP_TOKEN: string
+  /** Orígenes permitidos separados por comas, p. ej. "https://edwinvg99.github.io,http://localhost:5173". */
+  ALLOWED_ORIGINS?: string
+  GEMINI_MODEL?: string
+  /** Peticiones por minuto por IP (por defecto 20). */
+  RATE_LIMIT?: string
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+export interface ChatRequest {
+  system: string
+  messages: ChatMessage[]
+  /** Pedir respuesta en JSON. */
+  json?: boolean
+  temperature?: number
+}
+
+export const LIMITS = { messages: 60, chars: 24_000, system: 6_000 }
+
+/** Valida el cuerpo de la petición. Devuelve un mensaje de error o null. */
+export function validate(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return 'Cuerpo inválido'
+  const b = body as Partial<ChatRequest>
+  if (typeof b.system !== 'string' || b.system.length > LIMITS.system) return 'Instrucción de sistema inválida'
+  if (!Array.isArray(b.messages) || b.messages.length === 0 || b.messages.length > LIMITS.messages) return 'Mensajes inválidos'
+  let total = 0
+  for (const m of b.messages) {
+    if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.text !== 'string') return 'Mensaje inválido'
+    total += m.text.length
+  }
+  if (total > LIMITS.chars) return 'Conversación demasiado larga'
+  if (b.messages[b.messages.length - 1].role !== 'user') return 'El último mensaje debe ser del usuario'
+  if (b.temperature !== undefined && (typeof b.temperature !== 'number' || b.temperature < 0 || b.temperature > 2))
+    return 'Temperatura inválida'
+  return null
+}
+
+/** Ventana fija por IP. Vive en la memoria del isolate: suficiente para uso personal. */
+const hits = new Map<string, { start: number; count: number }>()
+
+export function rateLimited(ip: string, limit: number, now = Date.now()): boolean {
+  const entry = hits.get(ip)
+  if (!entry || now - entry.start >= 60_000) {
+    hits.set(ip, { start: now, count: 1 })
+    return false
+  }
+  entry.count++
+  return entry.count > limit
+}
+
+async function callGemini(env: Env, req: ChatRequest): Promise<string> {
+  const model = env.GEMINI_MODEL || 'gemini-2.5-flash'
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: req.system }] },
+      contents: req.messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
+      generationConfig: {
+        temperature: req.temperature ?? 0.7,
+        ...(req.json ? { responseMimeType: 'application/json' } : {}),
+      },
+    }),
+  })
+  if (!res.ok) throw new Error(`Proveedor respondió ${res.status}`)
+  const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
+  if (!text) throw new Error('Respuesta vacía del proveedor')
+  return text
+}
+
+function cors(origin: string | null, env: Env): Record<string, string> {
+  const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  const ok = origin && (allowed.length === 0 || allowed.includes(origin))
+  return {
+    ...(ok ? { 'access-control-allow-origin': origin } : {}),
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'content-type, x-app-token',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+  }
+}
+
+function json(data: unknown, status: number, headers: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), { status, headers: { ...headers, 'content-type': 'application/json' } })
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const origin = request.headers.get('origin')
+    const headers = cors(origin, env)
+    const url = new URL(request.url)
+
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+    if (url.pathname !== '/chat' || request.method !== 'POST') return json({ error: 'No encontrado' }, 404, headers)
+    if (!headers['access-control-allow-origin'] && origin) return json({ error: 'Origen no permitido' }, 403, headers)
+    if (!env.APP_TOKEN || request.headers.get('x-app-token') !== env.APP_TOKEN)
+      return json({ error: 'Token de acceso inválido' }, 401, headers)
+
+    const ip = request.headers.get('cf-connecting-ip') ?? 'local'
+    if (rateLimited(ip, Number(env.RATE_LIMIT) || 20)) return json({ error: 'Demasiadas peticiones, espera un minuto' }, 429, headers)
+
+    let body: unknown
+    try {
+      body = await request.json()
+    } catch {
+      return json({ error: 'JSON inválido' }, 400, headers)
+    }
+    const problem = validate(body)
+    if (problem) return json({ error: problem }, 400, headers)
+
+    try {
+      const text = await callGemini(env, body as ChatRequest)
+      return json({ text }, 200, headers)
+    } catch (e) {
+      return json({ error: e instanceof Error ? e.message : 'Error del proveedor' }, 502, headers)
+    }
+  },
+}

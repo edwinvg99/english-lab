@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.5.0 — fases 0 a 5 y 9 a 11 completas. Faltan las fases de IA (6 a 8).
+**Estado actual:** v0.6.0 — fases 0 a 11 completas. Para activar la IA falta publicar el worker (ver `worker/README.md`).
 
 ---
 
@@ -57,21 +57,22 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [ ] Pronunciación por fonema (Azure Pronunciation Assessment): evaluado; queda para cuando exista el backend de la fase 6, porque necesita una clave de Azure
 
 ## Fase 6 — Backend mínimo para IA
-- [ ] Función serverless (Cloudflare Workers o Vercel) que guarde la clave de la API
-- [ ] Límite de uso y validación de peticiones
-- [ ] Configuración del proveedor de IA (Gemini o Claude)
+- [x] Función serverless (Cloudflare Worker en `worker/`) que guarda la clave de la API como secreto
+- [x] Límite de uso, token de acceso, orígenes permitidos y validación de peticiones
+- [x] Proveedor Gemini, configurable; la app solo conoce `{ system, messages } → { text }`
+- [ ] **Publicar el worker** (pasos en `worker/README.md`) y pegar URL y token en Ajustes — lo hace Edwin
 
 ## Fase 7 — Conversación con IA
-- [ ] Escenarios: daily standup, entrevista técnica, explicar tu código, code review, conversación libre
-- [ ] Conversación por voz (STT → IA → TTS) y por texto
-- [ ] Corrección al final: errores, versión corregida y explicación breve
-- [ ] Cada error se convierte en tarjeta del mazo
-- [ ] Historial de conversaciones
+- [x] Escenarios: daily standup, entrevista técnica, explicar tu código, code review, conversación libre
+- [x] Conversación por voz (STT → IA → TTS) y por texto
+- [x] Corrección al final: errores, versión corregida y explicación breve
+- [x] Cada error se convierte en tarjeta del mazo
+- [x] Historial de conversaciones (con revisión pendiente si la IA falló)
 
 ## Fase 8 — Escritura corregida (diario)
-- [ ] Diario: escribir 3–5 frases (también lo escrito a mano)
-- [ ] Corrección con IA y comparación lado a lado
-- [ ] Frases corregidas al mazo
+- [x] Diario: escribir 3–5 frases con ideas para empezar; funciona sin IA
+- [x] Corrección con IA y comparación lado a lado
+- [x] Frases corregidas al mazo
 
 ## Fase 9 — Bases de gramática (A2 → B1)
 - [x] Ruta guiada de 12 lecciones: to be, presente simple y continuo, pasado, futuro, preguntas, there is/are, modales, presente perfecto, comparativos, condicionales, voz pasiva

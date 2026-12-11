@@ -12,5 +12,5 @@ El plan por fases y su avance están en `TASKS.md`: actualízalo en cada cambio.
 - La lógica va en `src/lib/` sin React y con pruebas (`*.test.ts`). Las pantallas solo la usan.
 - El progreso vive en IndexedDB (`src/lib/db.ts`). Para cambiar el esquema agrega `version(n+1)`; nunca borres versiones.
 - Para agregar vocabulario: edita `src/data/vocab.ts` y sube `SEED_VERSION`. Los ids no se pueden repetir (lo verifica `vocab.test.ts`).
-- Ninguna clave de API va en el cliente: la IA (fase 6+) pasa por un backend propio.
+- Ninguna clave de API va en el cliente: la IA pasa por el worker de `worker/` (`src/lib/ai.ts` lo llama con un token de acceso propio, no con la clave del proveedor).
 - Antes de terminar: `npm test`, `npx tsc -b` y `npm run build`.

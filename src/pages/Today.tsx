@@ -76,11 +76,12 @@ const PLAN: Block[] = [
   },
   {
     id: 'hand',
-    title: 'Escribir a mano',
-    why: 'Tres a cinco frases sobre tu día o tu trabajo, en un cuaderno.',
+    title: 'Escribir',
+    why: 'Tres a cinco frases sobre tu día o tu trabajo: en el Diario o en un cuaderno.',
     minutes: 5,
     kinds: ['handwriting'],
     icon: IconPen,
+    to: '/diario',
     manualKind: 'handwriting',
   },
 ]

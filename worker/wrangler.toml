@@ -1,0 +1,11 @@
+name = "english-lab-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Orígenes que pueden usar el backend (la app publicada y el servidor local).
+ALLOWED_ORIGINS = "https://edwinvg99.github.io,http://localhost:5173,http://localhost:4173"
+GEMINI_MODEL = "gemini-2.5-flash"
+RATE_LIMIT = "20"
+
+# Secretos (no van aquí): npx wrangler secret put GEMINI_API_KEY / APP_TOKEN

@@ -94,6 +94,10 @@ export interface Settings {
   soundVolume: number
   /** Clic al escribir cada letra. */
   keySounds: boolean
+  /** URL del backend propio de IA (worker/). Vacía = IA desactivada. */
+  aiEndpoint: string
+  /** Token de acceso a ese backend. No es la clave del proveedor: esa vive solo en el servidor. */
+  aiToken: string
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -104,6 +108,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSpeak: true,
   soundVolume: 0.6,
   keySounds: true,
+  aiEndpoint: '',
+  aiToken: '',
 }
 
 /** Repaso espaciado de una lección de gramática. */
@@ -121,8 +127,17 @@ export interface JournalEntry {
   day: string
   text: string
   corrected?: string
-  feedback?: { original: string; corrected: string; explanation: string }[]
+  feedback?: Correction[]
   summary?: string
+}
+
+/** Un error señalado por la IA, con la traducción de la versión corregida para el mazo. */
+export interface Correction {
+  original: string
+  corrected: string
+  explanation: string
+  /** Traducción al español de la frase corregida. */
+  es?: string
 }
 
 /** Una conversación con la IA. */
@@ -131,7 +146,7 @@ export interface Conversation {
   at: number
   scenario: string
   messages: { role: 'user' | 'assistant'; text: string }[]
-  review?: { summary: string; mistakes: { original: string; corrected: string; explanation: string }[] }
+  review?: { summary: string; strengths?: string; mistakes: Correction[] }
 }
 
 /** Resultado de una prueba de nivel. */

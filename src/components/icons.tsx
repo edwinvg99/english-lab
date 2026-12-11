@@ -166,3 +166,8 @@ export const IconRead = (p: IconProps) => (
     <path d="M14.5 3.5v4h4M9.5 12h6M9.5 15.5h6M9.5 8.5h2.5" />
   </Svg>
 )
+export const IconSend = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 12h13M13 6l6 6-6 6" />
+  </Svg>
+)

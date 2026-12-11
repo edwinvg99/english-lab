@@ -12,11 +12,20 @@ pensada para un desarrollador de software que necesita un inglés de trabajo.
 | **Repaso** | Repetición espaciada con el algoritmo FSRS. Ves el español y escribes el inglés, o lo dices en voz alta. | Recordar justo antes de olvidar fija la memoria a largo plazo (Cepeda et al., 2006). Recuperar es mejor que releer (Roediger y Karpicke, 2006). |
 | **Escritura** | Juego de mecanografía letra por letra en 5 modos: español → inglés, escuchar y escribir, ambos idiomas, inglés → español y copia. | Producir la palabra (efecto de generación) y ver el error exacto en cada letra. |
 | **Dictado** | Escuchas una frase y la escribes palabra por palabra, con repetición normal y lenta. | Une sonido y ortografía; entrena la escucha. |
+| **Gramática** | 12 lecciones A1 → B1 con explicación, armado de frases, huecos, transformaciones y traducción, más repaso espaciado. | Práctica deliberada de una estructura a la vez, con recuperación activa. |
+| **Shadowing** | Escuchas una frase, la repites y el reconocimiento de voz marca palabra por palabra lo que entendió. | Imitar ritmo y entonación mejora la pronunciación y la escucha (Hamada, 2016). |
+| **Lectura** | Textos de trabajo (README, documentación, correos, chats) de A2 a B2. Tocas una palabra, ves su traducción y la llevas al mazo. Preguntas de comprensión. | Input comprensible: leer lo que entiendes casi todo (Krashen). |
+| **Conversación** | Hablas con la IA por voz o texto en escenarios de trabajo: standup, entrevista, code review. Al final, tus errores corregidos se vuelven tarjetas. | Producción con retroalimentación (Swain); los errores propios se recuerdan mejor. |
+| **Diario** | Escribes 3–5 frases al día y la IA las corrige lado a lado. | Escritura frecuente con corrección explícita. |
+| **Nivel** | Prueba mensual de vocabulario, gramática y escucha con nivel MCER estimado y gráfica de evolución. | Medir con el mismo criterio cada mes muestra el avance real. |
 | **Biblioteca** | 350+ palabras y frases: verbos y sustantivos de alta frecuencia, frases para el trabajo e inglés técnico. Puedes agregar las tuyas. | Las ~2.000 palabras más frecuentes cubren la mayor parte de un texto (Nation). |
 | **Hoy** | Plan de una hora por bloques y medición automática del tiempo. | Práctica distribuida e intercalada. |
 | **Progreso** | Racha, mapa de constancia, minutos por actividad, precisión y palabras más difíciles. | Lo que se mide, se sostiene. |
 
 Todo el progreso se guarda en el navegador. Desde **Ajustes** puedes exportarlo e importarlo.
+
+La conversación y el diario usan IA a través de un backend propio en [`worker/`](worker/README.md): la clave del
+proveedor vive allí como secreto y nunca llega al navegador.
 
 ## Uso
 
@@ -41,19 +50,19 @@ npm run build    # genera dist/
 
 ```
 src/
-  data/        vocabulario (vocab.ts) y frases de dictado (sentences.ts)
+  data/        vocabulario, frases, lecciones de gramática, lecturas, escenarios y banco de la prueba de nivel
   lib/         lógica sin interfaz: motor de escritura, calificación, FSRS, base de datos, voz
   hooks/       ajustes, voz, medición de tiempo, motor de escritura
   components/  piezas de interfaz
   pages/       pantallas
+worker/        backend de IA (Cloudflare Worker) con su propia guía
 ```
 
 Para agregar vocabulario, añade filas o un mazo nuevo en `src/data/vocab.ts` y sube `SEED_VERSION`.
 
 ## Hoja de ruta
 
-El plan completo, por fases, está en [TASKS.md](TASKS.md): shadowing con reconocimiento de voz, conversación con IA,
-diario corregido, ruta de gramática A2 → B1, lectura y pruebas de nivel.
+El plan por fases y lo que sigue está en [TASKS.md](TASKS.md).
 
 ## Despliegue
 

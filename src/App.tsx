@@ -15,6 +15,10 @@ const GrammarSession = page(() => import('./pages/GrammarSession'), 'GrammarSess
 const PracticeHub = page(() => import('./pages/PracticeHub'), 'PracticeHub')
 const LevelTest = page(() => import('./pages/LevelTest'), 'LevelTest')
 const LevelTestSession = page(() => import('./pages/LevelTestSession'), 'LevelTestSession')
+const Conversation = page(() => import('./pages/Conversation'), 'Conversation')
+const ConversationSession = page(() => import('./pages/ConversationSession'), 'ConversationSession')
+const ConversationReview = page(() => import('./pages/ConversationReview'), 'ConversationReview')
+const Journal = page(() => import('./pages/Journal'), 'Journal')
 const Reading = page(() => import('./pages/Reading'), 'Reading')
 const ReadingText = page(() => import('./pages/ReadingText'), 'ReadingText')
 const Shadowing = page(() => import('./pages/Shadowing'), 'Shadowing')
@@ -57,6 +61,10 @@ export default function App() {
           <Route path="practicar" element={<PracticeHub />} />
           <Route path="hablar" element={<Shadowing />} />
           <Route path="lectura" element={<Reading />} />
+          <Route path="conversar" element={<Conversation />} />
+          <Route path="conversar/sesion" element={<ConversationSession />} />
+          <Route path="conversar/:id" element={<ConversationReview />} />
+          <Route path="diario" element={<Journal />} />
           <Route path="nivel" element={<LevelTest />} />
           <Route path="nivel/sesion" element={<LevelTestSession />} />
           <Route path="lectura/:id" element={<ReadingText />} />

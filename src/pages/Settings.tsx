@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, PageHeader } from '../components/ui'
 import { useSettings } from '../hooks/useSettings'
+import { chat } from '../lib/ai'
 import { db, saveSettings } from '../lib/db'
 import { englishVoices, speak } from '../lib/speech'
 import { soundError, soundKey, soundSuccess } from '../lib/sound'
@@ -61,7 +62,15 @@ export function Settings() {
       cards: await db.cards.toArray(),
       attempts: await db.attempts.toArray(),
       activity: await db.activity.toArray(),
-      kv: await db.kv.toArray(),
+      // El token de la IA no sale del navegador.
+      kv: (await db.kv.toArray()).map((row) =>
+        row.key === 'settings' ? { ...row, value: { ...(row.value as object), aiToken: '' } } : row,
+      ),
+      grammar: await db.grammar.toArray(),
+      journal: await db.journal.toArray(),
+      conversations: await db.conversations.toArray(),
+      levelTests: await db.levelTests.toArray(),
+      reading: await db.reading.toArray(),
     }
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
     const a = document.createElement('a')
@@ -76,8 +85,9 @@ export function Settings() {
       const data = JSON.parse(await file.text())
       if (data.app !== 'english-lab') throw new Error('formato')
       if (!confirm('Esto reemplaza tu progreso actual por el del archivo. ¿Continuar?')) return
-      await db.transaction('rw', [db.items, db.cards, db.attempts, db.activity, db.kv], async () => {
-        await Promise.all([db.items.clear(), db.cards.clear(), db.attempts.clear(), db.activity.clear(), db.kv.clear()])
+      const tables = [db.items, db.cards, db.attempts, db.activity, db.kv, db.grammar, db.journal, db.conversations, db.levelTests, db.reading]
+      await db.transaction('rw', tables, async () => {
+        await Promise.all(tables.map((t) => t.clear()))
         // Las fechas se guardan como texto en JSON: hay que volver a convertirlas.
         const cards = (data.cards ?? []).map((c: Record<string, unknown>) => ({
           ...c,
@@ -89,6 +99,16 @@ export function Settings() {
         await db.attempts.bulkPut(data.attempts ?? [])
         await db.activity.bulkPut(data.activity ?? [])
         await db.kv.bulkPut(data.kv ?? [])
+        const grammar = (data.grammar ?? []).map((c: Record<string, unknown>) => ({
+          ...c,
+          due: new Date(c.due as string),
+          last_review: c.last_review ? new Date(c.last_review as string) : undefined,
+        }))
+        await db.grammar.bulkPut(grammar)
+        await db.journal.bulkPut(data.journal ?? [])
+        await db.conversations.bulkPut(data.conversations ?? [])
+        await db.levelTests.bulkPut(data.levelTests ?? [])
+        await db.reading.bulkPut(data.reading ?? [])
       })
       setMessage('Progreso importado.')
     } catch {
@@ -193,6 +213,8 @@ export function Settings() {
         </div>
       </section>
 
+      <AiSection endpoint={s.aiEndpoint} token={s.aiToken} />
+
       <section>
         <p className="eyebrow mb-1">Datos</p>
         <div className="divide-y divide-line border-y border-line">
@@ -224,5 +246,67 @@ export function Settings() {
         {message && <p className="mt-4 text-sm text-accent">{message}</p>}
       </section>
     </div>
+  )
+}
+
+function AiSection({ endpoint, token }: { endpoint: string; token: string }) {
+  // null = aún sin editar: se muestra lo guardado (que llega de forma asíncrona).
+  const [urlDraft, setUrl] = useState<string | null>(null)
+  const [tokDraft, setTok] = useState<string | null>(null)
+  const url = urlDraft ?? endpoint
+  const tok = tokDraft ?? token
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const [testing, setTesting] = useState(false)
+
+  const test = async () => {
+    await saveSettings({ aiEndpoint: url.trim(), aiToken: tok.trim() })
+    setTesting(true)
+    setStatus(null)
+    try {
+      const reply = await chat('Reply with exactly: OK', [{ role: 'user', text: 'ping' }], { temperature: 0 })
+      setStatus({ ok: true, text: `Conectado. La IA respondió: ${reply.trim().slice(0, 40)}` })
+    } catch (e) {
+      setStatus({ ok: false, text: e instanceof Error ? e.message : 'No se pudo conectar.' })
+    }
+    setTesting(false)
+  }
+
+  const field =
+    'h-10 w-full rounded-xl border border-line bg-surface px-3.5 font-mono text-sm outline-none placeholder:text-faint focus:border-line-strong sm:w-80'
+
+  return (
+    <section className="mb-10">
+      <p className="eyebrow mb-1">Inteligencia artificial</p>
+      <div className="divide-y divide-line border-y border-line">
+        <Row
+          title="Backend de IA"
+          hint="URL de tu worker (carpeta worker/ del repositorio). La clave de la IA vive allí, nunca en el navegador."
+        >
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onBlur={() => void saveSettings({ aiEndpoint: url.trim() })}
+            placeholder="https://english-lab-ai.tu-cuenta.workers.dev"
+            className={field}
+            aria-label="URL del backend de IA"
+          />
+        </Row>
+        <Row title="Token de acceso" hint="El mismo APP_TOKEN que configuraste en el worker. Solo se guarda en este dispositivo.">
+          <input
+            type="password"
+            value={tok}
+            onChange={(e) => setTok(e.target.value)}
+            onBlur={() => void saveSettings({ aiToken: tok.trim() })}
+            placeholder="••••••••"
+            className={field}
+            aria-label="Token de acceso"
+          />
+          <Button size="sm" disabled={!url.trim() || !tok.trim() || testing} onClick={() => void test()}>
+            {testing ? 'Probando…' : 'Probar conexión'}
+          </Button>
+        </Row>
+      </div>
+      {status && <p className={`mt-3 text-sm ${status.ok ? 'text-ok' : 'text-bad'}`}>{status.text}</p>}
+    </section>
   )
 }
