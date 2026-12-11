@@ -1,0 +1,124 @@
+import { fold, foldChar } from './text'
+
+/**
+ * Motor de escritura estricto, como en los tutores de mecanografía:
+ * una tecla correcta avanza, una incorrecta se cuenta como error y no avanza.
+ * Acepta varias respuestas válidas: avanza mientras lo escrito sea prefijo de alguna.
+ */
+export interface TypingState {
+  answers: string[]
+  /** Texto correcto escrito hasta ahora (en la grafía de la respuesta). */
+  typed: string
+  errors: number
+  hints: number
+  /** Posiciones donde hubo al menos un error o una pista. */
+  missed: number[]
+  /** Contador que cambia en cada error, para animar. */
+  wrongTick: number
+  startedAt: number | null
+  doneAt: number | null
+  /** Caracteres que se escriben solos (p. ej. puntuación en el dictado). */
+  skip: RegExp | null
+}
+
+export interface TypingOptions {
+  skip?: RegExp
+}
+
+/** Puntuación que no hace falta escribir en frases largas. */
+export const PUNCTUATION = /[.,!?;:"¿¡“”()…]/
+
+export function createTyping(answers: string | string[], opts: TypingOptions = {}): TypingState {
+  const list = (Array.isArray(answers) ? answers : [answers]).filter((a) => a.length > 0)
+  if (list.length === 0) throw new Error('createTyping: se necesita al menos una respuesta')
+  const base: TypingState = {
+    answers: list,
+    typed: '',
+    errors: 0,
+    hints: 0,
+    missed: [],
+    wrongTick: 0,
+    startedAt: null,
+    doneAt: null,
+    skip: opts.skip ?? null,
+  }
+  return autoSkip(base, 0)
+}
+
+/** La respuesta que se está siguiendo: la primera compatible con lo escrito. */
+export function currentAnswer(s: TypingState): string {
+  const t = fold(s.typed)
+  return s.answers.find((a) => fold(a).startsWith(t)) ?? s.answers[0]
+}
+
+export function isDone(s: TypingState): boolean {
+  return s.doneAt !== null
+}
+
+function markMissed(missed: number[], pos: number): number[] {
+  return missed.includes(pos) ? missed : [...missed, pos]
+}
+
+function advance(s: TypingState, nextTyped: string, now: number): TypingState {
+  return autoSkip({ ...s, typed: nextTyped }, now)
+}
+
+/** Escribe los caracteres de `skip` que siguen y marca si terminó. */
+function autoSkip(s: TypingState, now: number): TypingState {
+  let typed = s.typed
+  if (s.skip) {
+    const answer = currentAnswer({ ...s, typed })
+    while (typed.length < answer.length && s.skip.test(answer[typed.length])) {
+      // Si la siguiente letra es un espacio tras la puntuación, lo dejamos para el usuario.
+      typed += answer[typed.length]
+    }
+  }
+  const complete = s.answers.some((a) => fold(a) === fold(typed))
+  return { ...s, typed, doneAt: complete ? now : null }
+}
+
+export function press(s: TypingState, key: string, now = Date.now()): TypingState {
+  if (isDone(s) || key.length !== 1) return s
+  const started = s.startedAt ?? now
+  const pos = s.typed.length
+  const k = foldChar(key)
+  const match = s.answers.find(
+    (a) => a.length > pos && fold(a).startsWith(fold(s.typed)) && foldChar(a[pos]) === k,
+  )
+  if (match) return advance({ ...s, startedAt: started }, s.typed + match[pos], now)
+  return {
+    ...s,
+    startedAt: started,
+    errors: s.errors + 1,
+    missed: markMissed(s.missed, pos),
+    wrongTick: s.wrongTick + 1,
+  }
+}
+
+/** Escribe la siguiente letra por el usuario. Cuenta como pista. */
+export function hint(s: TypingState, now = Date.now()): TypingState {
+  if (isDone(s)) return s
+  const answer = currentAnswer(s)
+  const pos = s.typed.length
+  const next = { ...s, startedAt: s.startedAt ?? now, hints: s.hints + 1, missed: markMissed(s.missed, pos) }
+  return advance(next, s.typed + answer[pos], now)
+}
+
+/** Completa la respuesta (rendirse). Cada letra restante cuenta como pista. */
+export function reveal(s: TypingState, now = Date.now()): TypingState {
+  let next = s
+  while (!isDone(next)) next = hint(next, now)
+  return next
+}
+
+export function elapsedMs(s: TypingState): number {
+  if (s.startedAt === null) return 0
+  return (s.doneAt ?? Date.now()) - s.startedAt
+}
+
+/** Proporción de letras escritas sin error ni pista (0–1). */
+export function accuracy(s: TypingState): number {
+  const len = currentAnswer(s).length
+  if (len === 0) return 1
+  return Math.max(0, (len - s.missed.length) / len)
+}
