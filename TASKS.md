@@ -9,13 +9,13 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
 ## Fase 0 — Base del proyecto
 - [x] Proyecto Vite + React + TypeScript
-- [x] Tailwind CSS 4 y sistema de diseño oscuro (tokens de color, tipografía, componentes base)
+- [x] Tailwind CSS 4 y sistema de diseño negro con acento verde (tokens de color, tipografía, componentes base)
 - [x] Fuentes alojadas localmente (Inter, Instrument Serif, JetBrains Mono)
 - [x] Rutas y layout: barra lateral en escritorio, barra inferior en móvil
 - [x] Base de datos local en el navegador (IndexedDB con Dexie)
 - [x] PWA instalable (manifest, íconos, funciona sin conexión)
 - [x] Pruebas unitarias con Vitest
-- [~] Despliegue automático en GitHub Pages con GitHub Actions (workflow listo; falta activar Pages en el repo)
+- [x] Despliegue automático en GitHub Pages con GitHub Actions
 
 ## Fase 1 — Vocabulario y repetición espaciada
 - [x] Banco inicial: palabras de alta frecuencia, frases hechas (*chunks*) y vocabulario técnico de software

@@ -5,7 +5,7 @@
 @import 'tailwindcss';
 
 /*
-  Sistema de diseño: oscuro, minimalista, un solo acento.
+  Sistema de diseño: negro, minimalista, un solo acento verde.
   Todos los colores salen de estos tokens; no uses colores sueltos en componentes.
 */
 @theme {
@@ -14,13 +14,13 @@
   --color-raised: #19191c;
   --color-line: #232327;
   --color-line-strong: #34343a;
-  --color-fg: #ede8df;
-  --color-muted: #8d8a85;
+  --color-fg: #ececec;
+  --color-muted: #8b8d8c;
   --color-faint: #57565a;
-  --color-accent: #d9b779;
-  --color-accent-soft: #d9b7791a;
-  --color-ok: #8fbf9a;
-  --color-ok-soft: #8fbf9a1a;
+  --color-accent: #3ddc84;
+  --color-accent-soft: #3ddc8414;
+  --color-ok: #3ddc84;
+  --color-ok-soft: #3ddc8414;
   --color-bad: #e07a6e;
   --color-bad-soft: #e07a6e1a;
 

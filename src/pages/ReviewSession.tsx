@@ -279,7 +279,7 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
         {result ? (
           <div className="mx-auto flex max-w-md animate-rise flex-col items-center gap-5 text-center">
             <div className="flex items-center gap-3">
-              <Tag tone={result.grade === Rating.Again ? 'bad' : result.grade === Rating.Hard ? 'accent' : 'ok'}>
+              <Tag tone={result.grade === Rating.Again ? 'bad' : result.grade === Rating.Hard ? 'default' : 'ok'}>
                 {RATING_LABEL[result.grade]}
               </Tag>
               <span className="text-xs text-muted">próximo repaso en {formatInterval(result.due)}</span>
@@ -317,7 +317,7 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
 
 const GRADES: { grade: Grade; label: string; tone: string }[] = [
   { grade: Rating.Again, label: 'Otra vez', tone: 'hover:border-bad/50 hover:text-bad' },
-  { grade: Rating.Hard, label: 'Difícil', tone: 'hover:border-accent/50 hover:text-accent' },
+  { grade: Rating.Hard, label: 'Difícil', tone: 'hover:border-line-strong hover:text-fg' },
   { grade: Rating.Good, label: 'Bien', tone: 'hover:border-ok/50 hover:text-ok' },
   { grade: Rating.Easy, label: 'Fácil', tone: 'hover:border-ok/50 hover:text-ok' },
 ]

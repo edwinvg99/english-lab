@@ -21,9 +21,9 @@ const FILTERS: { value: Filter; label: string }[] = [
 
 const MASTERY_COLOR: Record<Mastery, string> = {
   new: 'text-faint',
-  learning: 'text-accent',
+  learning: 'text-muted',
   young: 'text-fg',
-  mature: 'text-ok',
+  mature: 'text-accent',
 }
 
 export function Library() {
@@ -64,7 +64,7 @@ export function Library() {
         {(['mature', 'young', 'learning'] as Mastery[]).map((m) => (
           <div
             key={m}
-            className={`h-full ${m === 'mature' ? 'bg-ok' : m === 'young' ? 'bg-fg/70' : 'bg-accent'} border-r-2 border-bg last:border-r-0`}
+            className={`h-full ${m === 'mature' ? 'bg-accent' : m === 'young' ? 'bg-fg/60' : 'bg-fg/25'} border-r-2 border-bg last:border-r-0`}
             style={{ width: `${(counts[m] / Math.max(1, items.length)) * 100}%` }}
           />
         ))}

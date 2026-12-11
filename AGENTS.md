@@ -7,7 +7,7 @@ El plan por fases y su avance están en `TASKS.md`: actualízalo en cada cambio.
 
 - Todo el texto de la interfaz va en **español**; el contenido a estudiar, en inglés.
 - **Diseño:** oscuro, minimalista y elegante. Usa solo los tokens de `src/index.css`
-  (`bg`, `surface`, `raised`, `line`, `fg`, `muted`, `faint`, `accent`, `ok`, `bad`). Un único acento dorado.
+  (`bg`, `surface`, `raised`, `line`, `fg`, `muted`, `faint`, `accent`, `ok`, `bad`). Un único acento verde.
   Títulos en `display` (Instrument Serif), texto en Inter y palabras a escribir en mono.
 - La lógica va en `src/lib/` sin React y con pruebas (`*.test.ts`). Las pantallas solo la usan.
 - El progreso vive en IndexedDB (`src/lib/db.ts`). Para cambiar el esquema agrega `version(n+1)`; nunca borres versiones.
