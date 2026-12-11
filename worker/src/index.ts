@@ -70,15 +70,32 @@ const GEMINI = 'https://generativelanguage.googleapis.com/v1beta'
 /** Modelo elegido automáticamente cuando el configurado ya no existe (se recuerda mientras viva el isolate). */
 let fallbackModel: string | null = null
 
-/** Entre los modelos disponibles, el Flash estable más reciente que genere texto. */
-export function pickFlash(models: { name: string; supportedGenerationMethods?: string[] }[]): string | null {
+type ModelInfo = { name: string; supportedGenerationMethods?: string[] }
+
+/** Modelos Flash estables que generan texto, del más reciente al más antiguo (los "lite" después). */
+export function flashModels(models: ModelInfo[]): string[] {
   const ids = models
     .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
     .map((m) => m.name.replace(/^models\//, ''))
-    .filter((id) => /^gemini-[\d.]+-flash$/.test(id))
-  ids.sort((a, b) => parseFloat(b.slice(7)) - parseFloat(a.slice(7)))
-  return ids[0] ?? null
+    .filter((id) => /^gemini-[\d.]+-flash(-lite)?$/.test(id))
+  const version = (id: string) => parseFloat(id.slice(7))
+  return ids.sort((a, b) => Number(a.endsWith('-lite')) - Number(b.endsWith('-lite')) || version(b) - version(a))
 }
+
+/** El Flash estable más reciente (sin "lite"). */
+export function pickFlash(models: ModelInfo[]): string | null {
+  return flashModels(models).find((id) => !id.endsWith('-lite')) ?? null
+}
+
+async function listModels(env: Env): Promise<ModelInfo[]> {
+  const res = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': env.GEMINI_API_KEY } })
+  const data = (await res.json().catch(() => ({}))) as { models?: ModelInfo[] }
+  return data.models ?? []
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** Errores pasajeros del proveedor: saturación, límite momentáneo o fallo interno. */
+const transient = (status: number) => status === 503 || status === 429 || status === 500
 
 async function generate(env: Env, model: string, req: ChatRequest): Promise<Response> {
   return fetch(`${GEMINI}/models/${model}:generateContent`, {
@@ -97,14 +114,30 @@ async function generate(env: Env, model: string, req: ChatRequest): Promise<Resp
 
 async function callGemini(env: Env, req: ChatRequest): Promise<string> {
   if (!env.GEMINI_API_KEY) throw new Error('Falta el secreto GEMINI_API_KEY en el worker')
-  let res = await generate(env, fallbackModel ?? (env.GEMINI_MODEL || 'gemini-2.5-flash'), req)
+  let model = fallbackModel ?? (env.GEMINI_MODEL || 'gemini-2.5-flash')
+  let res = await generate(env, model, req)
+
+  // Modelo retirado: elegir el Flash disponible más reciente.
   if (res.status === 404 && !fallbackModel) {
-    const list = await fetch(`${GEMINI}/models?pageSize=200`, { headers: { 'x-goog-api-key': env.GEMINI_API_KEY } })
-    const data = (await list.json().catch(() => ({}))) as { models?: { name: string; supportedGenerationMethods?: string[] }[] }
-    fallbackModel = pickFlash(data.models ?? [])
-    if (fallbackModel) res = await generate(env, fallbackModel, req)
+    fallbackModel = pickFlash(await listModels(env))
+    if (fallbackModel) res = await generate(env, (model = fallbackModel), req)
   }
+
+  // Saturación: reintentar con espera y, si sigue, probar otros modelos Flash.
+  for (const wait of [700, 1800]) {
+    if (!transient(res.status)) break
+    await sleep(wait)
+    res = await generate(env, model, req)
+  }
+  if (transient(res.status)) {
+    for (const other of flashModels(await listModels(env)).filter((id) => id !== model).slice(0, 3)) {
+      res = await generate(env, other, req)
+      if (!transient(res.status)) break
+    }
+  }
+
   if (!res.ok) {
+    if (transient(res.status)) throw new Error('La IA de Google está saturada en este momento. Intenta de nuevo en un minuto.')
     // El mensaje de Gemini ayuda a diagnosticar (modelo inexistente, clave inválida, cuota). Nunca incluye la clave.
     const detail = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message
     throw new Error(`Proveedor respondió ${res.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`)

@@ -1,6 +1,8 @@
 name = "english-lab-ai"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
+# No borrar variables agregadas desde el dashboard de Cloudflare al publicar.
+keep_vars = true
 
 [vars]
 # Orígenes que pueden usar el backend (la app publicada y el servidor local).

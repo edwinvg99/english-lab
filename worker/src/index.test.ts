@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import worker, { pickFlash, rateLimited, validate, type Env } from './index'
+import worker, { flashModels, pickFlash, rateLimited, validate, type Env } from './index'
 
 const env: Env = { GEMINI_API_KEY: 'k', APP_TOKEN: 't', ALLOWED_ORIGINS: 'https://app.test' }
 const body = { system: 's', messages: [{ role: 'user', text: 'hi' }] }
@@ -69,5 +69,35 @@ describe('pickFlash', () => {
       ]),
     ).toBe('gemini-3.0-flash')
     expect(pickFlash([])).toBeNull()
+  })
+})
+
+describe('flashModels', () => {
+  it('ordena los Flash recientes primero y los lite al final', () => {
+    const g = ['generateContent']
+    const names = ['gemini-2.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash-lite', 'gemini-3.0-pro']
+    expect(flashModels(names.map((n) => ({ name: `models/${n}`, supportedGenerationMethods: g })))).toEqual([
+      'gemini-3.0-flash',
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+    ])
+  })
+})
+
+describe('reintentos', () => {
+  it('reintenta cuando el proveedor está saturado', async () => {
+    let calls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls++
+        return calls < 2
+          ? new Response(JSON.stringify({ error: { message: 'high demand' } }), { status: 503 })
+          : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hi' }] } }] }), { status: 200 })
+      }),
+    )
+    const res = await worker.fetch(req(), env)
+    expect(await res.json()).toEqual({ text: 'Hi' })
+    expect(calls).toBe(2)
   })
 })
