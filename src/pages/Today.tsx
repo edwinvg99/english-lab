@@ -56,10 +56,11 @@ const PLAN: Block[] = [
   {
     id: 'input',
     title: 'Escuchar o leer',
-    why: 'Un video técnico o un texto corto que entiendas casi todo.',
+    why: 'Un texto corto de trabajo en Lectura, o un video técnico que entiendas casi todo.',
     minutes: 10,
     kinds: ['listening', 'reading'],
     icon: IconHeadphones,
+    to: '/lectura',
     manualKind: 'listening',
   },
   {

@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.3.0 — fases 0 a 5 y 9 completas.
+**Estado actual:** v0.4.0 — fases 0 a 5, 9 y 10 completas.
 
 ---
 
@@ -82,9 +82,9 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Bloque de gramática en el plan diario
 
 ## Fase 10 — Lectura
-- [ ] Textos cortos por nivel (documentación, README, artículos técnicos)
-- [ ] Tocar una palabra para traducirla y agregarla al mazo
-- [ ] Preguntas de comprensión
+- [x] Textos cortos por nivel (documentación, README, artículos técnicos, correos, chats): 9 textos A2–B2
+- [x] Tocar una palabra para traducirla y agregarla al mazo (glosario del texto + mazo, con formas base)
+- [x] Preguntas de comprensión con explicación
 
 ## Fase 11 — Medición de nivel
 - [ ] Prueba de nivel inicial

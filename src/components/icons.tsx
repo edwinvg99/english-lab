@@ -160,3 +160,9 @@ export const IconStop = (p: IconProps) => (
     <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
   </Svg>
 )
+export const IconRead = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6.5 3.5h8l4 4v13h-12z" />
+    <path d="M14.5 3.5v4h4M9.5 12h6M9.5 15.5h6M9.5 8.5h2.5" />
+  </Svg>
+)
