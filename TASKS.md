@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.2.0 — fases 0 a 4 y 9 completas.
+**Estado actual:** v0.3.0 — fases 0 a 5 y 9 completas.
 
 ---
 
@@ -51,10 +51,10 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Exportar e importar el progreso (JSON)
 
 ## Fase 5 — Voz: shadowing y pronunciación
-- [ ] Reconocimiento de voz del navegador (Speech-to-Text)
-- [ ] Shadowing: escuchar una frase, repetirla y comparar palabra por palabra
-- [ ] Puntaje por frase y registro de palabras mal reconocidas
-- [ ] Evaluar servicio de pronunciación por fonema (Azure Pronunciation Assessment)
+- [x] Reconocimiento de voz del navegador (Speech-to-Text)
+- [x] Shadowing: escuchar una frase, repetirla y comparar palabra por palabra
+- [x] Puntaje por frase y registro de palabras mal reconocidas
+- [ ] Pronunciación por fonema (Azure Pronunciation Assessment): evaluado; queda para cuando exista el backend de la fase 6, porque necesita una clave de Azure
 
 ## Fase 6 — Backend mínimo para IA
 - [ ] Función serverless (Cloudflare Workers o Vercel) que guarde la clave de la API

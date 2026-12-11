@@ -13,6 +13,8 @@ const Grammar = page(() => import('./pages/Grammar'), 'Grammar')
 const GrammarLesson = page(() => import('./pages/GrammarLesson'), 'GrammarLesson')
 const GrammarSession = page(() => import('./pages/GrammarSession'), 'GrammarSession')
 const PracticeHub = page(() => import('./pages/PracticeHub'), 'PracticeHub')
+const Shadowing = page(() => import('./pages/Shadowing'), 'Shadowing')
+const ShadowingSession = page(() => import('./pages/ShadowingSession'), 'ShadowingSession')
 const DictationSession = page(() => import('./pages/DictationSession'), 'DictationSession')
 const Library = page(() => import('./pages/Library'), 'Library')
 const Practice = page(() => import('./pages/Practice'), 'Practice')
@@ -49,6 +51,8 @@ export default function App() {
           <Route path="gramatica/:id" element={<GrammarLesson />} />
           <Route path="gramatica/:id/practica" element={<GrammarSession />} />
           <Route path="practicar" element={<PracticeHub />} />
+          <Route path="hablar" element={<Shadowing />} />
+          <Route path="hablar/sesion" element={<ShadowingSession />} />
           <Route path="biblioteca" element={<Library />} />
           <Route path="progreso" element={<Progress />} />
           <Route path="ajustes" element={<Settings />} />

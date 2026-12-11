@@ -15,3 +15,12 @@ export type Source = 'aprendidas' | 'todas' | 'dificiles'
 export const DICTATION_LEVELS = ['A1', 'A2', 'B1'] as const
 export type DictationLevel = (typeof DICTATION_LEVELS)[number]
 
+
+export type ShadowSource = 'A1' | 'A2' | 'B1' | 'frases'
+
+export const SHADOW_SOURCES: { value: ShadowSource; label: string; description: string }[] = [
+  { value: 'A1', label: 'Frases A1', description: 'Cortas y claras, para empezar.' },
+  { value: 'A2', label: 'Frases A2', description: 'Pasado, futuro y el día a día.' },
+  { value: 'B1', label: 'Frases B1', description: 'Más largas y con más ritmo.' },
+  { value: 'frases', label: 'Frases de trabajo', description: 'Los ejemplos de tus frases hechas.' },
+]

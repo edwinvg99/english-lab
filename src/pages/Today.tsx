@@ -65,11 +65,11 @@ const PLAN: Block[] = [
   {
     id: 'speak',
     title: 'Hablar',
-    why: 'Repite en voz alta: usa el repaso oral o haz shadowing con un video.',
+    why: 'Shadowing: escucha una frase, repítela y la app te dice qué entendió.',
     minutes: 10,
     kinds: ['speaking'],
     icon: IconMic,
-    to: '/repaso/sesion?modo=oral',
+    to: '/hablar',
     manualKind: 'speaking',
   },
   {

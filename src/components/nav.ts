@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { IconBook, IconChart, IconGrammar, IconHeadphones, IconKeyboard, IconReview, IconToday } from './icons'
+import { IconBook, IconChart, IconGrammar, IconHeadphones, IconKeyboard, IconMic, IconReview, IconToday } from './icons'
 
 export interface NavItem {
   to: string
@@ -18,6 +18,7 @@ export const STUDY: NavItem[] = [
 export const PRACTICE: NavItem[] = [
   { to: '/escritura', label: 'Escritura', icon: IconKeyboard, description: 'Palabras letra por letra en 5 modos.' },
   { to: '/dictado', label: 'Dictado', icon: IconHeadphones, description: 'Escucha frases y escríbelas.' },
+  { to: '/hablar', label: 'Shadowing', icon: IconMic, description: 'Repite en voz alta y la app te escucha.' },
 ]
 
 export const YOU: NavItem[] = [
