@@ -1,3 +1,4 @@
+import { looksLikeTypo } from './keyboard'
 import { fold, foldChar } from './text'
 
 /**
@@ -19,6 +20,12 @@ export interface TypingState {
   doneAt: number | null
   /** Caracteres que se escriben solos (p. ej. puntuación en el dictado). */
   skip: RegExp | null
+  /** Errores que parecen de dedo (tecla vecina, letras invertidas) y se corrigieron enseguida. */
+  typos: number
+  /** Teclas equivocadas por posición, para decidir si un error fue de tecleo. */
+  wrongAt: Record<number, string[]>
+  /** El usuario indicó que todos sus errores fueron de tecleo. */
+  typoMarked: boolean
 }
 
 export interface TypingOptions {
@@ -49,6 +56,9 @@ export function createTyping(answers: string | string[], opts: TypingOptions = {
     startedAt: null,
     doneAt: null,
     skip: opts.skip ?? null,
+    typos: 0,
+    wrongAt: {},
+    typoMarked: false,
   }
   return autoSkip(base, 0)
 }
@@ -94,10 +104,16 @@ export function press(s: TypingState, key: string, now = Date.now()): TypingStat
   const match = s.answers.find(
     (a) => a.length > pos && fold(a).startsWith(fold(s.typed)) && foldChar(a[pos]) === k,
   )
-  if (match) return advance({ ...s, startedAt: started }, s.typed + match[pos], now)
+  if (match) {
+    // Un solo error en esta letra, con pinta de dedo, y luego la correcta: cuenta como error de tecleo.
+    const wrong = s.wrongAt[pos]
+    const typo = wrong?.length === 1 && looksLikeTypo(wrong[0], match, pos)
+    return advance({ ...s, startedAt: started, typos: s.typos + (typo ? 1 : 0) }, s.typed + match[pos], now)
+  }
   return {
     ...s,
     startedAt: started,
+    wrongAt: { ...s.wrongAt, [pos]: [...(s.wrongAt[pos] ?? []), k] },
     errors: s.errors + 1,
     missed: markMissed(s.missed, pos),
     wrongTick: s.wrongTick + 1,
@@ -129,5 +145,27 @@ export function elapsedMs(s: TypingState): number {
 export function accuracy(s: TypingState): number {
   const len = currentAnswer(s).length
   if (len === 0) return 1
-  return Math.max(0, (len - s.missed.length) / len)
+  // Los errores de tecleo no restan precisión.
+  const missed = Math.max(0, s.missed.length - typoCount(s))
+  return Math.max(0, (len - missed) / len)
+}
+
+/** Errores que cuentan como "no la sabía": descuenta los de tecleo. */
+export function realErrors(s: TypingState): number {
+  return s.typoMarked ? 0 : Math.max(0, s.errors - s.typos)
+}
+
+/** Errores de tecleo (automáticos o marcados a mano). */
+export function typoCount(s: TypingState): number {
+  return s.typoMarked ? s.errors : s.typos
+}
+
+/** El usuario dice que sus errores fueron de dedo. Las pistas sí siguen contando. */
+export function markTypo(s: TypingState): TypingState {
+  return s.errors > 0 ? { ...s, typoMarked: true } : s
+}
+
+/** Hay errores que se pueden marcar como tecleo. */
+export function canMarkTypo(s: TypingState): boolean {
+  return realErrors(s) > 0
 }

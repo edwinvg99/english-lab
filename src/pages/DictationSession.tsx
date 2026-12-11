@@ -4,15 +4,16 @@ import { IconArrowRight, IconSpeaker, IconTurtle } from '../components/icons'
 import { SessionHeader } from '../components/SessionHeader'
 import { Shortcuts } from '../components/Shortcuts'
 import { Summary } from '../components/Summary'
+import { ResultTag } from '../components/ResultTag'
 import { TypingField } from '../components/TypingField'
-import { Button, IconButton, Tag } from '../components/ui'
+import { Button, IconButton } from '../components/ui'
 import { SENTENCES } from '../data/sentences'
 import { useActivityTimer } from '../hooks/useActivityTimer'
 import { useSpeak } from '../hooks/useSpeak'
 import { useTyping } from '../hooks/useTyping'
 import { db } from '../lib/db'
 import { shuffle } from '../lib/random'
-import { elapsedMs, isDone, PUNCTUATION } from '../lib/typing'
+import { elapsedMs, isDone, PUNCTUATION, realErrors, typoCount } from '../lib/typing'
 import type { Sentence } from '../lib/types'
 import type { DictationLevel } from './modes'
 
@@ -106,8 +107,8 @@ function DictationStep({ sentence, onDone }: { sentence: Sentence; onDone: (r: R
     if (sent.current || !done) return
     sent.current = true
     const s = typing.state
-    const r = { sentence, errors: s.errors, hints: s.hints, ms: elapsedMs(s), chars: s.typed.length }
-    await db.attempts.add({ itemId: `s:${sentence.id}`, mode: 'dictation', errors: r.errors, hints: r.hints, ms: r.ms, at: Date.now() })
+    const r = { sentence, errors: realErrors(s), hints: s.hints, ms: elapsedMs(s), chars: s.typed.length }
+    await db.attempts.add({ itemId: `s:${sentence.id}`, mode: 'dictation', errors: r.errors, typos: typoCount(s), hints: r.hints, ms: r.ms, at: Date.now() })
     onDone(r)
   }
 
@@ -135,6 +136,7 @@ function DictationStep({ sentence, onDone }: { sentence: Sentence; onDone: (r: R
           onPress={typing.press}
           onHint={typing.hint}
           onReveal={typing.reveal}
+          onTypo={typing.markTypo}
           onContinue={complete}
           onReplay={play}
           size="md"
@@ -144,7 +146,7 @@ function DictationStep({ sentence, onDone }: { sentence: Sentence; onDone: (r: R
       <div className="flex min-h-28 flex-col items-center gap-5">
         {done && (
           <div className="flex animate-rise flex-col items-center gap-5 text-center">
-            {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} {typing.state.errors + typing.state.hints === 1 ? "fallo" : "fallos"}</Tag>}
+            <ResultTag state={typing.state} />
             <p className="text-lg text-muted">{sentence.es}</p>
             <Button variant="primary" onClick={complete}>
               Siguiente <IconArrowRight size={16} />

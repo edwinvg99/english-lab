@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.7.0 — fases 0 a 11 completas, IA conectada y traducción al pasar el cursor.
+**Estado actual:** v0.8.0 — fases 0 a 11 completas, IA conectada, traducción al pasar el cursor, errores de tecleo y progreso guardado en la nube.
 
 ---
 
@@ -95,6 +95,8 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 ## Extras
 - [x] Traducción al pasar el cursor: mazo, glosario y diccionario sin conexión (Wiktionary); IA solo con clic
 - [x] Worker: reintentos ante saturación de Gemini, modelo de respaldo y razonamiento apagado para respuestas rápidas
+- [x] Errores de tecleo: se detectan solos (tecla vecina, letras invertidas, letra repetida) o se marcan con `T`; no cuentan como "no la sabía" ni en las palabras difíciles
+- [x] Progreso en la nube: copia automática en Cloudflare Workers KV (última + una por día) y restaurar desde Ajustes
 
 ## Ideas para después
 - Sincronizar progreso entre dispositivos (Supabase)

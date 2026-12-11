@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useSettings } from '../hooks/useSettings'
 import { soundError, soundKey, soundSuccess } from '../lib/sound'
-import { currentAnswer, isDone, skippable, type TypingState } from '../lib/typing'
+import { canMarkTypo, currentAnswer, isDone, realErrors, skippable, typoCount, type TypingState } from '../lib/typing'
 
 export type Reveal = 'hidden' | 'faint'
 
@@ -14,6 +14,8 @@ interface Props {
   onContinue?: () => void
   /** Flecha arriba: repetir audio. Flecha abajo: repetir lento. */
   onReplay?: (slow: boolean) => void
+  /** Tecla T al terminar: los errores fueron de tecleo, no de conocimiento. */
+  onTypo?: () => void
   /** `faint`: se ven las letras por escribir (copia). `hidden`: solo su espacio (recordar). */
   reveal?: Reveal
   size?: 'xl' | 'lg' | 'md'
@@ -30,7 +32,7 @@ const SIZE = {
  * Campo de escritura estricto: muestra el avance letra por letra.
  * Captura el teclado con un input invisible para que funcione igual en móvil.
  */
-export function TypingField({ state, onPress, onHint, onReveal, onContinue, onReplay, reveal = 'hidden', size = 'xl', label }: Props) {
+export function TypingField({ state, onPress, onHint, onReveal, onContinue, onReplay, onTypo, reveal = 'hidden', size = 'xl', label }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
   const done = isDone(state)
@@ -49,9 +51,12 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
 
   // Si el foco se perdió, cualquier letra que escribas vuelve al campo sin perderse.
   const pressRef = useRef(onPress)
+  const typoRef = useRef<(() => void) | undefined>(undefined)
+  const showTypo = done && !!onTypo && canMarkTypo(state)
   useEffect(() => {
     pressRef.current = onPress
-  }, [onPress])
+    typoRef.current = showTypo ? onTypo : undefined
+  }, [onPress, onTypo, showTypo])
   useEffect(() => {
     const onWindowKey = (e: globalThis.KeyboardEvent) => {
       const input = inputRef.current
@@ -60,6 +65,7 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
       if (e.key.length !== 1 || e.key === ' ') return
       e.preventDefault()
+      if ((e.key === 't' || e.key === 'T') && typoRef.current) return typoRef.current()
       input.focus({ preventScroll: true })
       pressRef.current(e.key)
     }
@@ -71,11 +77,12 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
   const prev = useRef({ pos, wrongTick: state.wrongTick, done })
   useEffect(() => {
     const p = prev.current
-    if (done && !p.done) soundSuccess(soundVolume, state.missed.length === 0)
+    if (done && !p.done) soundSuccess(soundVolume, realErrors(state) === 0 && state.hints === 0)
     else if (state.wrongTick > p.wrongTick) soundError(soundVolume)
     else if (pos > p.pos && keySounds) soundKey(soundVolume)
     prev.current = { pos, wrongTick: state.wrongTick, done }
-  }, [pos, state.wrongTick, state.missed.length, done, soundVolume, keySounds])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos, state.wrongTick, done, soundVolume, keySounds])
 
   // Recupera el foco al volver a la pestaña.
   useEffect(() => {
@@ -85,7 +92,10 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
   }, [])
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Tab') {
+    if ((e.key === 't' || e.key === 'T') && done && typoRef.current) {
+      e.preventDefault()
+      typoRef.current()
+    } else if (e.key === 'Tab') {
       e.preventDefault()
       if (!done) onHint()
     } else if (e.key === 'Enter') {
@@ -111,7 +121,9 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
     else last.chars.push(ch)
   })
 
-  const perfect = done && state.missed.length === 0
+  // Los errores de tecleo no tiñen la palabra de rojo.
+  const perfect = done && realErrors(state) === 0 && state.hints === 0
+  const typos = typoCount(state)
 
   return (
     <div
@@ -168,7 +180,7 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
               const skip = skippable(state, ch)
               const auto = !typed && skip
               let cls = 'text-transparent'
-              if (typed) cls = perfect ? 'text-ok' : missed ? 'text-bad' : 'text-fg'
+              if (typed) cls = perfect ? 'text-ok' : missed && realErrors(state) > 0 ? 'text-bad' : 'text-fg'
               else if (reveal === 'faint' || auto) cls = 'text-faint'
               const underline = !typed && !auto && reveal === 'hidden'
               return (
@@ -187,6 +199,23 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
       </div>
       {!focused && !done && (
         <p className="mt-6 text-center text-xs text-muted">Toca aquí para escribir</p>
+      )}
+      {done && typos > 0 && !showTypo && (
+        <p className="mt-5 text-center text-xs text-muted">
+          {state.typoMarked ? 'Marcado como error de tecleo: no cuenta como fallo.' : `${typos} ${typos === 1 ? 'error de tecleo' : 'errores de tecleo'}: no cuenta${typos === 1 ? '' : 'n'} como fallo.`}
+        </p>
+      )}
+      {showTypo && (
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={onTypo}
+            className="rounded-full border border-line px-3.5 py-1.5 text-xs text-muted transition-colors hover:border-line-strong hover:text-fg"
+          >
+            Fue un error de tecleo <kbd className="ml-1.5 font-mono text-faint">T</kbd>
+          </button>
+        </div>
       )}
     </div>
   )

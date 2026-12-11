@@ -26,14 +26,36 @@ export async function applyReview(
   attempt: Omit<Attempt, 'itemId' | 'rating' | 'at'>,
   now = new Date(),
 ): Promise<SrsCard> {
-  const current = (await db.cards.get(itemId)) ?? newCard(itemId, now)
+  return (await reviewWithUndo(itemId, grade, attempt, now)).card
+}
+
+/**
+ * Igual que applyReview, pero devuelve cómo deshacerlo
+ * (p. ej. si el usuario marca después que fue un error de tecleo).
+ */
+export async function reviewWithUndo(
+  itemId: string,
+  grade: Grade,
+  attempt: Omit<Attempt, 'itemId' | 'rating' | 'at'>,
+  now = new Date(),
+): Promise<{ card: SrsCard; undo: () => Promise<void> }> {
+  const previous = await db.cards.get(itemId)
+  const current = previous ?? newCard(itemId, now)
   const { card } = scheduler.next(current, now, grade)
   const next = { ...current, ...card, itemId }
+  let attemptId = 0
   await db.transaction('rw', db.cards, db.attempts, async () => {
     await db.cards.put(next)
-    await db.attempts.add({ ...attempt, itemId, rating: grade, at: now.getTime() })
+    attemptId = (await db.attempts.add({ ...attempt, itemId, rating: grade, at: now.getTime() })) as number
   })
-  return next
+  const undo = async () => {
+    await db.transaction('rw', db.cards, db.attempts, async () => {
+      if (previous) await db.cards.put(previous)
+      else await db.cards.delete(itemId)
+      await db.attempts.delete(attemptId)
+    })
+  }
+  return { card: next, undo }
 }
 
 /** Ítems con repaso pendiente, los más atrasados primero. */

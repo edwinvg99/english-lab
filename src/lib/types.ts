@@ -49,6 +49,8 @@ export interface Attempt {
   itemId: string
   mode: PracticeMode
   errors: number
+  /** De esos errores, cuántos fueron de tecleo (no cuentan como desconocimiento). */
+  typos?: number
   hints: number
   ms: number
   rating?: Grade
@@ -98,6 +100,8 @@ export interface Settings {
   aiEndpoint: string
   /** Token de acceso a ese backend. No es la clave del proveedor: esa vive solo en el servidor. */
   aiToken: string
+  /** Sube una copia del progreso al mismo backend (Workers KV) cada pocos minutos. */
+  cloudSync: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -110,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keySounds: true,
   aiEndpoint: '',
   aiToken: '',
+  cloudSync: true,
 }
 
 /** Repaso espaciado de una lección de gramática. */

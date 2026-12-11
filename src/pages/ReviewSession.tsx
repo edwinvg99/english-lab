@@ -13,8 +13,8 @@ import { useSettings } from '../hooks/useSettings'
 import { useSpeak } from '../hooks/useSpeak'
 import { useTyping } from '../hooks/useTyping'
 import { gradeTyping, RATING_LABEL } from '../lib/grading'
-import { applyReview, dueItems, formatInterval, introduce, newItemsForToday, previewDue } from '../lib/srs'
-import { elapsedMs, isDone } from '../lib/typing'
+import { applyReview, dueItems, reviewWithUndo, formatInterval, introduce, newItemsForToday, previewDue } from '../lib/srs'
+import { elapsedMs, isDone, realErrors, typoCount, type TypingState } from '../lib/typing'
 import type { Item } from '../lib/types'
 
 type Step = { item: Item; kind: 'learn' | 'recall'; round: number }
@@ -69,8 +69,9 @@ export function ReviewSession() {
 
   const onGraded = useCallback(
     (step: Step, grade: Grade) => {
-      // Solo la primera ronda cuenta para el resumen.
-      if (step.round === 0) setOutcomes((o) => [...o, { itemId: step.item.id, en: step.item.en, grade }])
+      // Solo la primera ronda cuenta para el resumen (si se recalifica, se reemplaza).
+      if (step.round === 0)
+        setOutcomes((o) => [...o.filter((x) => x.itemId !== step.item.id), { itemId: step.item.id, en: step.item.en, grade }])
     },
     [],
   )
@@ -235,20 +236,36 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
   const [result, setResult] = useState<{ grade: Grade; due: Date } | null>(null)
   const done = isDone(typing.state)
   const saving = useRef(false)
+  const undo = useRef<(() => Promise<void>) | null>(null)
+
+  const save = useCallback(
+    async (s: TypingState) => {
+      const errors = realErrors(s)
+      const grade = gradeTyping({ length: s.typed.length, errors, hints: s.hints, ms: elapsedMs(s) })
+      const r = await reviewWithUndo(item.id, grade, { mode: 'review-typing', errors, typos: typoCount(s), hints: s.hints, ms: elapsedMs(s) })
+      undo.current = r.undo
+      setResult({ grade, due: r.card.due })
+      onGraded(step, grade)
+    },
+    [item, step, onGraded],
+  )
 
   useEffect(() => {
     if (!done || saving.current) return
     saving.current = true
-    const s = typing.state
-    const grade = gradeTyping({ length: s.typed.length, errors: s.errors, hints: s.hints, ms: elapsedMs(s) })
     if (autoSpeak) say(item.en)
-    void applyReview(item.id, grade, { mode: 'review-typing', errors: s.errors, hints: s.hints, ms: elapsedMs(s) }).then(
-      (card) => {
-        setResult({ grade, due: card.due })
-        onGraded(step, grade)
-      },
-    )
-  }, [done, typing.state, item, step, onGraded, autoSpeak, say])
+    void save(typing.state)
+  }, [done, typing.state, item, autoSpeak, say, save])
+
+  // "Fue un error de tecleo": deshace la calificación y vuelve a calificar sin esos errores.
+  const markTypo = async () => {
+    if (!result || !undo.current) return
+    const marked = { ...typing.state, typoMarked: true }
+    await undo.current()
+    undo.current = null
+    typing.markTypo()
+    await save(marked)
+  }
 
   const continueNext = () => {
     if (!result) return
@@ -270,6 +287,7 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
           onPress={typing.press}
           onHint={typing.hint}
           onReveal={typing.reveal}
+          onTypo={result ? markTypo : undefined}
           onContinue={continueNext}
           size={item.en.length > 14 ? 'lg' : 'xl'}
         />

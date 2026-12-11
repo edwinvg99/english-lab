@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { createTyping, hint, press, reveal, type TypingOptions, type TypingState } from '../lib/typing'
+import { createTyping, hint, markTypo, press, reveal, type TypingOptions, type TypingState } from '../lib/typing'
 
 /**
  * Estado del motor de escritura. Para pasar a otra palabra, vuelve a montar
@@ -12,5 +12,6 @@ export function useTyping(answers: string[], opts: TypingOptions = {}) {
     press: useCallback((key: string) => setState((s) => press(s, key)), []),
     hint: useCallback(() => setState((s) => hint(s)), []),
     reveal: useCallback(() => setState((s) => reveal(s)), []),
+    markTypo: useCallback(() => setState((s) => markTypo(s)), []),
   }
 }

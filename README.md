@@ -42,6 +42,7 @@ npm run build    # genera dist/
 |---|---|
 | `Tab` | Pista: escribe la siguiente letra |
 | `Esc` | Mostrar la respuesta |
+| `T` | Al terminar: fue un error de tecleo (no cuenta como fallo) |
 | `Enter` | Siguiente |
 | `↑` / `↓` | Repetir el audio / repetir lento |
 | `Espacio`, `1`–`4` | Modo en voz alta: mostrar y calificar |
@@ -74,6 +75,14 @@ El diccionario sin conexión (`public/dict-en-es.json`, ~26 000 palabras) se gen
 `scripts/build-dictionary.py` invirtiendo [doozan/spanish_data](https://github.com/doozan/spanish_data), construido a
 partir de [Wiktionary](https://en.wiktionary.org). Licencia de esos datos: CC BY 4.0 (doozan) sobre contenido de
 Wiktionary (CC BY-SA). Gracias a ambos proyectos.
+
+## Errores de tecleo
+
+Si escribes una letra vecina en el teclado, inviertes dos letras o repites una, y lo corriges enseguida, la app lo cuenta como **error de tecleo**: no baja la calificación, no resta precisión y no aparece en «Palabras más difíciles». Si el error fue de dedo pero no se detectó, pulsa `T` (o el botón «Fue un error de tecleo») al terminar.
+
+## Progreso en la nube
+
+El progreso vive en el navegador (IndexedDB) y, si conectaste el worker, también se sube solo a **Cloudflare Workers KV** (gratis): unos minutos después de cada cambio, con una copia por día para ver la evolución. En otro dispositivo, **Ajustes → Guardar en la nube → Restaurar**. Los datos los puede leer cualquiera que tenga el `APP_TOKEN` con `GET /sync` y `GET /sync/history`.
 
 ## Despliegue
 

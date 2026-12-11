@@ -17,6 +17,77 @@ export interface Env {
   GEMINI_MODEL?: string
   /** Peticiones por minuto por IP (por defecto 20). */
   RATE_LIMIT?: string
+  /** Almacén del progreso sincronizado (Workers KV). */
+  DATA?: Kv
+}
+
+/** Lo que usamos de Workers KV (sin depender de @cloudflare/workers-types). */
+export interface Kv {
+  put(key: string, value: string, opts?: { metadata?: unknown; expirationTtl?: number }): Promise<void>
+  getWithMetadata(key: string): Promise<{ value: string | null; metadata: unknown }>
+  list(opts: { prefix: string }): Promise<{ keys: { name: string; metadata?: unknown }[] }>
+}
+
+/** Tamaño máximo de una copia de seguridad (KV admite 25 MB por valor). */
+export const MAX_SNAPSHOT = 8 * 1024 * 1024
+/** Las copias diarias se guardan ~13 meses. */
+const DAILY_TTL = 400 * 86400
+
+/** Día en Colombia (UTC-5), para que la copia del día no cambie a las 7 p. m. */
+export function dayKey(now = Date.now()): string {
+  return new Date(now - 5 * 3600 * 1000).toISOString().slice(0, 10)
+}
+
+/**
+ * Sincronización del progreso:
+ *  PUT /sync            guarda la copia (última + una por día)
+ *  GET /sync            devuelve la última copia
+ *  GET /sync?day=AAAA-MM-DD  la copia de ese día
+ *  GET /sync/history    lista los días guardados
+ */
+export async function handleSync(request: Request, env: Env, url: URL, headers: Record<string, string>): Promise<Response> {
+  const kv = env.DATA
+  if (!kv) return json({ error: 'El almacén de datos no está configurado' }, 501, headers)
+
+  if (request.method === 'PUT' && url.pathname === '/sync') {
+    const text = await request.text()
+    if (text.length > MAX_SNAPSHOT) return json({ error: 'Copia demasiado grande' }, 413, headers)
+    let data: { app?: unknown } | null
+    try {
+      data = JSON.parse(text)
+    } catch {
+      return json({ error: 'JSON inválido' }, 400, headers)
+    }
+    if (!data || typeof data !== 'object' || data.app !== 'english-lab') return json({ error: 'Formato de copia inválido' }, 400, headers)
+    const at = Date.now()
+    const day = dayKey(at)
+    const meta = { at, day, size: text.length }
+    await Promise.all([
+      kv.put('snapshot:latest', text, { metadata: meta }),
+      kv.put(`snapshot:${day}`, text, { metadata: meta, expirationTtl: DAILY_TTL }),
+    ])
+    return json({ ok: true, ...meta }, 200, headers)
+  }
+
+  if (request.method === 'GET' && url.pathname === '/sync/history') {
+    const list = await kv.list({ prefix: 'snapshot:2' })
+    const days = list.keys.map((k) => ({ day: k.name.slice(9), ...(k.metadata as object | undefined) })).sort((a, b) => (a.day < b.day ? 1 : -1))
+    return json({ days }, 200, headers)
+  }
+
+  if (request.method === 'GET' && url.pathname === '/sync') {
+    const day = url.searchParams.get('day')
+    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: 'Día inválido' }, 400, headers)
+    const { value, metadata } = await kv.getWithMetadata(day ? `snapshot:${day}` : 'snapshot:latest')
+    if (value === null) return json({ error: 'No hay copia guardada' }, 404, headers)
+    const meta = (metadata ?? {}) as { at?: number }
+    return new Response(value, {
+      status: 200,
+      headers: { ...headers, 'content-type': 'application/json', 'x-sync-at': String(meta.at ?? '') },
+    })
+  }
+
+  return json({ error: 'No encontrado' }, 404, headers)
 }
 
 export interface ChatMessage {
@@ -177,10 +248,10 @@ function cors(origin: string | null, env: Env): Record<string, string> {
   const ok = origin && (allowed.length === 0 || allowed.includes(origin))
   return {
     ...(ok ? { 'access-control-allow-origin': origin } : {}),
-    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
     'access-control-allow-headers': 'content-type, x-app-token',
     'access-control-max-age': '86400',
-    'access-control-expose-headers': 'x-ai-trace',
+    'access-control-expose-headers': 'x-ai-trace, x-sync-at',
     vary: 'origin',
   }
 }
@@ -196,10 +267,12 @@ export default {
     const url = new URL(request.url)
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-    if (url.pathname !== '/chat' || request.method !== 'POST') return json({ error: 'No encontrado' }, 404, headers)
+    const isSync = url.pathname === '/sync' || url.pathname === '/sync/history'
+    if (!isSync && (url.pathname !== '/chat' || request.method !== 'POST')) return json({ error: 'No encontrado' }, 404, headers)
     if (!headers['access-control-allow-origin'] && origin) return json({ error: 'Origen no permitido' }, 403, headers)
     if (!env.APP_TOKEN || request.headers.get('x-app-token') !== env.APP_TOKEN)
       return json({ error: 'Token de acceso inválido' }, 401, headers)
+    if (isSync) return handleSync(request, env, url, headers)
 
     const ip = request.headers.get('cf-connecting-ip') ?? 'local'
     if (rateLimited(ip, Number(env.RATE_LIMIT) || 20)) return json({ error: 'Demasiadas peticiones, espera un minuto' }, 429, headers)

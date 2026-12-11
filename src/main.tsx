@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
+import { startAutoSync } from './lib/sync'
 
 // Busca versiones nuevas al abrir y cada hora; si hay una, la activa y recarga.
 registerSW({
@@ -11,6 +12,8 @@ registerSW({
     if (registration) setInterval(() => void registration.update(), 60 * 60 * 1000)
   },
 })
+
+startAutoSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

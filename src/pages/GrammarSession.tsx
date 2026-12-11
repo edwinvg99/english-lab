@@ -5,6 +5,7 @@ import { SessionHeader } from '../components/SessionHeader'
 import { Shortcuts } from '../components/Shortcuts'
 import { SpeakButton } from '../components/SpeakButton'
 import { Summary } from '../components/Summary'
+import { ResultTag } from '../components/ResultTag'
 import { TypingField } from '../components/TypingField'
 import { Button, Tag } from '../components/ui'
 import { lessonById, type GrammarExercise } from '../data/grammar'
@@ -17,7 +18,7 @@ import { dueLessons, exerciseAnswers, reviewExercises, reviewLesson, scrambled, 
 import { shuffle } from '../lib/random'
 import { formatInterval } from '../lib/srs'
 import { fold } from '../lib/text'
-import { accuracy, elapsedMs, isDone, PUNCTUATION, type TypingState } from '../lib/typing'
+import { accuracy, elapsedMs, isDone, PUNCTUATION, realErrors, typoCount, type TypingState } from '../lib/typing'
 
 interface Result {
   lessonId: string
@@ -160,7 +161,8 @@ function ExerciseStep({ exercise, onDone }: { exercise: GrammarExercise; onDone:
     await db.attempts.add({
       itemId: `g:${exercise.t}:${fold(answers[0]).slice(0, 40)}`,
       mode: 'grammar',
-      errors: s.errors,
+      errors: realErrors(s),
+      typos: typoCount(s),
       hints: s.hints,
       ms: elapsedMs(s),
       at: Date.now(),
@@ -240,6 +242,7 @@ function ExerciseStep({ exercise, onDone }: { exercise: GrammarExercise; onDone:
           onPress={typing.press}
           onHint={typing.hint}
           onReveal={typing.reveal}
+          onTypo={typing.markTypo}
           onContinue={finish}
           size={size}
         />
@@ -248,7 +251,7 @@ function ExerciseStep({ exercise, onDone }: { exercise: GrammarExercise; onDone:
       <div className="flex min-h-28 flex-col items-center gap-5">
         {done ? (
           <div className="flex animate-rise flex-col items-center gap-5 text-center">
-            {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} {typing.state.errors + typing.state.hints === 1 ? "fallo" : "fallos"}</Tag>}
+            <ResultTag state={typing.state} />
             {exercise.t === 'fill' && <p className="text-xl">{fullSentence(exercise, typing.state.typed)}</p>}
             <div className="flex items-center gap-3">
               <SpeakButton text={fullSentence(exercise, typing.state.typed)} withSlow />

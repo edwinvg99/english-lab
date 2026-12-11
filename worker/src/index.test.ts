@@ -101,3 +101,41 @@ describe('reintentos', () => {
     expect(calls).toBe(2)
   })
 })
+
+describe('sync', () => {
+  function memoryKv() {
+    const store = new Map<string, { value: string; metadata: unknown }>()
+    return {
+      store,
+      put: async (k: string, value: string, o?: { metadata?: unknown }) => void store.set(k, { value, metadata: o?.metadata }),
+      getWithMetadata: async (k: string) => store.get(k) ?? { value: null, metadata: null },
+      list: async ({ prefix }: { prefix: string }) => ({
+        keys: [...store.entries()].filter(([k]) => k.startsWith(prefix)).map(([name, v]) => ({ name, metadata: v.metadata })),
+      }),
+    }
+  }
+  const snap = { app: 'english-lab', version: 1, attempts: [{ itemId: 'have', errors: 0 }] }
+
+  it('guarda la copia (última y del día), la devuelve y lista el historial', async () => {
+    const kv = memoryKv()
+    const e = { ...env, DATA: kv }
+    const put = await worker.fetch(req({ path: '/sync', method: 'PUT', body: snap }), e)
+    expect(put.status).toBe(200)
+    expect(kv.store.has('snapshot:latest')).toBe(true)
+    expect([...kv.store.keys()].some((k) => /^snapshot:\d{4}-\d{2}-\d{2}$/.test(k))).toBe(true)
+
+    const get = await worker.fetch(new Request('https://w.test/sync', { headers: { 'x-app-token': 't' } }), e)
+    expect(await get.json()).toEqual(snap)
+
+    const hist = await worker.fetch(new Request('https://w.test/sync/history', { headers: { 'x-app-token': 't' } }), e)
+    expect(((await hist.json()) as { days: unknown[] }).days).toHaveLength(1)
+  })
+
+  it('exige token y rechaza copias inválidas', async () => {
+    const e = { ...env, DATA: memoryKv() }
+    expect((await worker.fetch(new Request('https://w.test/sync'), e)).status).toBe(401)
+    expect((await worker.fetch(req({ path: '/sync', method: 'PUT', body: { nope: 1 } }), e)).status).toBe(400)
+    expect((await worker.fetch(new Request('https://w.test/sync?day=x', { headers: { 'x-app-token': 't' } }), e)).status).toBe(400)
+    expect((await worker.fetch(new Request('https://w.test/sync', { headers: { 'x-app-token': 't' } }), e)).status).toBe(404)
+  })
+})

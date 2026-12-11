@@ -5,15 +5,16 @@ import { SessionHeader } from '../components/SessionHeader'
 import { Shortcuts } from '../components/Shortcuts'
 import { SpeakButton } from '../components/SpeakButton'
 import { Summary } from '../components/Summary'
+import { ResultTag } from '../components/ResultTag'
 import { TypingField } from '../components/TypingField'
-import { Button, Tag } from '../components/ui'
+import { Button } from '../components/ui'
 import { useActivityTimer } from '../hooks/useActivityTimer'
 import { useSettings } from '../hooks/useSettings'
 import { useSpeak } from '../hooks/useSpeak'
 import { useTyping } from '../hooks/useTyping'
 import { db } from '../lib/db'
 import { shuffle } from '../lib/random'
-import { elapsedMs, isDone, type TypingState } from '../lib/typing'
+import { elapsedMs, isDone, realErrors, typoCount, type TypingState } from '../lib/typing'
 import type { Item } from '../lib/types'
 import { TYPING_MODES, type Source, type TypingMode } from './modes'
 
@@ -141,11 +142,12 @@ function PracticeStep({ item, mode, onDone }: { item: Item; mode: TypingMode; on
 
   const finish = async (last: TypingState) => {
     const states = first.current ? [first.current, last] : [last]
-    const errors = states.reduce((a, s) => a + s.errors, 0)
+    const errors = states.reduce((a, s) => a + realErrors(s), 0)
+    const typos = states.reduce((a, s) => a + typoCount(s), 0)
     const hints = states.reduce((a, s) => a + s.hints, 0)
     const ms = states.reduce((a, s) => a + elapsedMs(s), 0)
     const chars = states.reduce((a, s) => a + s.typed.length, 0)
-    await db.attempts.add({ itemId: item.id, mode, errors, hints, ms, at: Date.now() })
+    await db.attempts.add({ itemId: item.id, mode, errors, typos, hints, ms, at: Date.now() })
     onDone({ item, errors, hints, ms, chars })
   }
 
@@ -263,6 +265,7 @@ function Exercise({
           onPress={typing.press}
           onHint={typing.hint}
           onReveal={typing.reveal}
+          onTypo={typing.markTypo}
           onContinue={complete}
           onReplay={canHear ? (slow) => say(item.en, { slow }) : undefined}
           reveal={reveal}
@@ -273,7 +276,7 @@ function Exercise({
       <div className="flex min-h-32 flex-col items-center gap-5">
         {done && waitForEnter ? (
           <div className="flex animate-rise flex-col items-center gap-5 text-center">
-            {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} {typing.state.errors + typing.state.hints === 1 ? "fallo" : "fallos"}</Tag>}
+            <ResultTag state={typing.state} />
             {showMeaningWhenDone && <p className="text-xl text-muted">{item.es}</p>}
             <div className="flex items-center gap-3">
               <SpeakButton text={item.en} withSlow />

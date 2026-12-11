@@ -4,6 +4,7 @@ La conversación y el diario usan IA. La clave del proveedor **nunca** va en la 
 
 ```
 App (navegador) ──x-app-token──▶ Worker (/chat) ──clave secreta──▶ Gemini
+                                   Worker (/sync) ──▶ Workers KV (progreso)
 ```
 
 ## Publicarlo (una vez, unos 10 minutos)
@@ -21,6 +22,18 @@ App (navegador) ──x-app-token──▶ Worker (/chat) ──clave secreta─
 
 3. Wrangler muestra la URL, algo como `https://english-lab-ai.<tu-cuenta>.workers.dev`.
 4. En la app: **Ajustes → Inteligencia artificial**, pega la URL y el mismo `APP_TOKEN`, y pulsa **Probar conexión**.
+
+## Progreso en la nube (Workers KV)
+
+El worker también guarda copias del progreso:
+
+| Ruta | Qué hace |
+|---|---|
+| `PUT /sync` | Guarda la copia (`snapshot:latest` y `snapshot:AAAA-MM-DD`, ~13 meses) |
+| `GET /sync` | Devuelve la última copia (`?day=AAAA-MM-DD` para un día concreto) |
+| `GET /sync/history` | Lista los días guardados |
+
+Para crearlo en otra cuenta: `npx wrangler kv namespace create english-lab-data` y pon el `id` en el bloque `[[kv_namespaces]]` de `wrangler.toml` (binding `DATA`).
 
 ## Qué protege
 

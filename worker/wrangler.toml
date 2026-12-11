@@ -11,3 +11,8 @@ GEMINI_MODEL = "gemini-3.8-flash"
 RATE_LIMIT = "20"
 
 # Secretos (no van aquí): npx wrangler secret put GEMINI_API_KEY / APP_TOKEN
+
+# Progreso sincronizado desde la app (copia última + una por día).
+[[kv_namespaces]]
+binding = "DATA"
+id = "c47a79ebea224951a84c50ee8cb511f0"
