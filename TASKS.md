@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.1.0 — fases 0 a 4 completas (repaso, escritura, dictado, progreso).
+**Estado actual:** v0.2.0 — fases 0 a 4 y 9 completas.
 
 ---
 
@@ -74,10 +74,12 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [ ] Frases corregidas al mazo
 
 ## Fase 9 — Bases de gramática (A2 → B1)
-- [ ] Ruta guiada: presente simple y continuo, pasado, futuro, presente perfecto, condicionales, voz pasiva, modales, preguntas
-- [ ] Cada lección: explicación corta en español, ejemplos técnicos y ejercicios de armar oraciones
-- [ ] Ejercicios de transformación (afirmativa → negativa → pregunta)
-- [ ] Repaso espaciado de estructuras
+- [x] Ruta guiada de 12 lecciones: to be, presente simple y continuo, pasado, futuro, preguntas, there is/are, modales, presente perfecto, comparativos, condicionales, voz pasiva
+- [x] Cada lección: explicación corta en español, tabla de estructura, ejemplos con audio y consejos
+- [x] Ejercicios: completar, armar la frase (con palabras desordenadas), transformar y traducir
+- [x] Acepta respuestas con y sin contracciones (doesn't = does not)
+- [x] Repaso espaciado de estructuras (FSRS por lección) y repaso mezclado
+- [x] Bloque de gramática en el plan diario
 
 ## Fase 10 — Lectura
 - [ ] Textos cortos por nivel (documentación, README, artículos técnicos)

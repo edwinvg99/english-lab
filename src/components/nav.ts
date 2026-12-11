@@ -1,0 +1,35 @@
+import type { ComponentType } from 'react'
+import { IconBook, IconChart, IconGrammar, IconHeadphones, IconKeyboard, IconReview, IconToday } from './icons'
+
+export interface NavItem {
+  to: string
+  label: string
+  icon: ComponentType<{ size?: number }>
+  description?: string
+  end?: boolean
+}
+
+export const STUDY: NavItem[] = [
+  { to: '/', label: 'Hoy', icon: IconToday, end: true },
+  { to: '/repaso', label: 'Repaso', icon: IconReview },
+  { to: '/gramatica', label: 'Gramática', icon: IconGrammar },
+]
+
+export const PRACTICE: NavItem[] = [
+  { to: '/escritura', label: 'Escritura', icon: IconKeyboard, description: 'Palabras letra por letra en 5 modos.' },
+  { to: '/dictado', label: 'Dictado', icon: IconHeadphones, description: 'Escucha frases y escríbelas.' },
+]
+
+export const YOU: NavItem[] = [
+  { to: '/biblioteca', label: 'Biblioteca', icon: IconBook, description: 'Todas tus palabras y su dominio.' },
+  { to: '/progreso', label: 'Progreso', icon: IconChart, description: 'Racha, tiempo y precisión.' },
+]
+
+/** Rutas de sesión a pantalla completa, sin navegación que distraiga. */
+export function isFocusRoute(pathname: string): boolean {
+  return (
+    pathname.endsWith('/sesion') ||
+    pathname.endsWith('/practica') ||
+    pathname === '/gramatica/repaso'
+  )
+}

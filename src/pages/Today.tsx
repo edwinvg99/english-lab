@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ComponentType } from 'react'
 import { Link } from 'react-router-dom'
 import { ManualLogDialog } from '../components/ManualLogDialog'
-import { IconArrowRight, IconCheck, IconFlame, IconHeadphones, IconKeyboard, IconMic, IconPen, IconPlus, IconReview } from '../components/icons'
+import { IconArrowRight, IconCheck, IconFlame, IconGrammar, IconHeadphones, IconKeyboard, IconMic, IconPen, IconPlus, IconReview } from '../components/icons'
 import { Button, ProgressBar } from '../components/ui'
 import { useSettings } from '../hooks/useSettings'
 import { db } from '../lib/db'
@@ -30,16 +30,25 @@ const PLAN: Block[] = [
     id: 'review',
     title: 'Repaso espaciado',
     why: 'Recordar justo antes de olvidar fija el vocabulario a largo plazo.',
-    minutes: 15,
+    minutes: 10,
     kinds: ['review'],
     icon: IconReview,
     to: '/repaso',
   },
   {
+    id: 'grammar',
+    title: 'Bases de gramática',
+    why: 'Una estructura a la vez: entenderla, armar frases y transformarlas.',
+    minutes: 15,
+    kinds: ['grammar'],
+    icon: IconGrammar,
+    to: '/gramatica',
+  },
+  {
     id: 'write',
     title: 'Escritura y dictado',
     why: 'Producir la palabra letra por letra y unir sonido con ortografía.',
-    minutes: 15,
+    minutes: 10,
     kinds: ['typing', 'dictation'],
     icon: IconKeyboard,
     to: '/escritura',
@@ -48,7 +57,7 @@ const PLAN: Block[] = [
     id: 'input',
     title: 'Escuchar o leer',
     why: 'Un video técnico o un texto corto que entiendas casi todo.',
-    minutes: 15,
+    minutes: 10,
     kinds: ['listening', 'reading'],
     icon: IconHeadphones,
     manualKind: 'listening',

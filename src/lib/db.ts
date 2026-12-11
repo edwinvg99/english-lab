@@ -1,5 +1,16 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { ActivityLog, Attempt, Item, Settings, SrsCard } from './types'
+import type {
+  ActivityLog,
+  Attempt,
+  Conversation,
+  GrammarCard,
+  Item,
+  JournalEntry,
+  LevelTest,
+  ReadingProgress,
+  Settings,
+  SrsCard,
+} from './types'
 import { DEFAULT_SETTINGS } from './types'
 
 interface KV {
@@ -17,6 +28,11 @@ export class EnglishLabDB extends Dexie {
   attempts!: EntityTable<Attempt, 'id'>
   activity!: EntityTable<ActivityLog, 'id'>
   kv!: EntityTable<KV, 'key'>
+  grammar!: EntityTable<GrammarCard, 'lessonId'>
+  journal!: EntityTable<JournalEntry, 'id'>
+  conversations!: EntityTable<Conversation, 'id'>
+  levelTests!: EntityTable<LevelTest, 'id'>
+  reading!: EntityTable<ReadingProgress, 'textId'>
 
   constructor() {
     super('english-lab')
@@ -26,6 +42,14 @@ export class EnglishLabDB extends Dexie {
       attempts: '++id, itemId, mode, at',
       activity: '++id, day, kind',
       kv: 'key',
+    })
+    // v2: gramática, diario, conversaciones, pruebas de nivel y lecturas.
+    this.version(2).stores({
+      grammar: 'lessonId, due',
+      journal: '++id, at, day',
+      conversations: '++id, at',
+      levelTests: '++id, at',
+      reading: 'textId, readAt',
     })
   }
 }

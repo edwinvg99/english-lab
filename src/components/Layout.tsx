@@ -1,23 +1,43 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { IconBook, IconChart, IconHeadphones, IconKeyboard, IconReview, IconSettings, IconToday } from './icons'
+import { IconGrid, IconSettings } from './icons'
+import { isFocusRoute, PRACTICE, STUDY, YOU, type NavItem } from './nav'
 
-const NAV = [
-  { to: '/', label: 'Hoy', icon: IconToday, end: true },
-  { to: '/repaso', label: 'Repaso', icon: IconReview },
-  { to: '/escritura', label: 'Escritura', icon: IconKeyboard },
-  { to: '/dictado', label: 'Dictado', icon: IconHeadphones },
-  { to: '/biblioteca', label: 'Biblioteca', icon: IconBook },
-  { to: '/progreso', label: 'Progreso', icon: IconChart },
-]
+function SideLink({ to, label, icon: Icon, end }: NavItem) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        `flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-200 ${
+          isActive ? 'bg-raised text-fg' : 'text-muted hover:text-fg'
+        }`
+      }
+    >
+      <Icon size={18} />
+      {label}
+    </NavLink>
+  )
+}
 
-/** Rutas de sesión a pantalla completa, sin navegación que distraiga. */
-const FOCUS_ROUTES = ['/repaso/sesion', '/escritura/sesion', '/dictado/sesion']
+function Group({ title, items }: { title: string; items: NavItem[] }) {
+  return (
+    <div className="mb-6">
+      <p className="eyebrow mb-2 px-3 !text-[10px] !text-faint">{title}</p>
+      <div className="flex flex-col gap-0.5">
+        {items.map((i) => (
+          <SideLink key={i.to} {...i} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const MOBILE: NavItem[] = [...STUDY, { to: '/practicar', label: 'Practicar', icon: IconGrid }, YOU[1]]
 
 export function Layout() {
   const { pathname } = useLocation()
-  const focus = FOCUS_ROUTES.some((r) => pathname.startsWith(r))
 
-  if (focus) {
+  if (isFocusRoute(pathname)) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-5 pb-10 pt-6 sm:px-10">
         <Outlet />
@@ -25,42 +45,22 @@ export function Layout() {
     )
   }
 
+  const practiceActive = PRACTICE.some((p) => pathname.startsWith(p.to)) || pathname === '/practicar' || pathname.startsWith('/biblioteca')
+
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[232px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line px-4 py-7 lg:flex">
-        <NavLink to="/" className="mb-10 flex items-baseline gap-2 px-3">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line px-4 py-7 lg:flex">
+        <NavLink to="/" className="mb-9 flex items-baseline gap-2 px-3">
           <span className="display text-[26px] italic">English</span>
           <span className="eyebrow !text-accent">Lab</span>
         </NavLink>
-        <nav className="flex flex-col gap-0.5" aria-label="Principal">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-200 ${
-                  isActive ? 'bg-raised text-fg' : 'text-muted hover:text-fg'
-                }`
-              }
-            >
-              <Icon />
-              {label}
-            </NavLink>
-          ))}
+        <nav aria-label="Principal">
+          <Group title="Estudio" items={STUDY} />
+          <Group title="Práctica" items={PRACTICE} />
+          <Group title="Tú" items={YOU} />
         </nav>
         <div className="mt-auto">
-          <NavLink
-            to="/ajustes"
-            className={({ isActive }) =>
-              `flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-200 ${
-                isActive ? 'bg-raised text-fg' : 'text-muted hover:text-fg'
-              }`
-            }
-          >
-            <IconSettings />
-            Ajustes
-          </NavLink>
+          <SideLink to="/ajustes" label="Ajustes" icon={IconSettings} />
         </div>
       </aside>
 
@@ -81,15 +81,17 @@ export function Layout() {
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
-        {NAV.map(({ to, label, icon: Icon, end }) => (
+        {MOBILE.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex h-16 flex-col items-center justify-center gap-1 text-[10.5px] transition-colors ${isActive ? 'text-fg' : 'text-faint'}`
+              `flex h-16 flex-col items-center justify-center gap-1 text-[10.5px] transition-colors ${
+                isActive || (to === '/practicar' && practiceActive) ? 'text-fg' : 'text-faint'
+              }`
             }
           >
             <Icon size={19} />

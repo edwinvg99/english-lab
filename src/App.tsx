@@ -1,17 +1,27 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ensureSeed } from './lib/seed'
-import { Dictation } from './pages/Dictation'
-import { DictationSession } from './pages/DictationSession'
-import { Library } from './pages/Library'
-import { Practice } from './pages/Practice'
-import { PracticeSession } from './pages/PracticeSession'
-import { Progress } from './pages/Progress'
-import { Review } from './pages/Review'
-import { ReviewSession } from './pages/ReviewSession'
-import { Settings } from './pages/Settings'
-import { Today } from './pages/Today'
+
+/** Carga cada pantalla solo cuando se abre (archivos más pequeños, inicio más rápido). */
+function page<K extends string, P extends object>(load: () => Promise<Record<K, ComponentType<P>>>, name: K) {
+  return lazy(async () => ({ default: (await load())[name] }))
+}
+
+const Dictation = page(() => import('./pages/Dictation'), 'Dictation')
+const Grammar = page(() => import('./pages/Grammar'), 'Grammar')
+const GrammarLesson = page(() => import('./pages/GrammarLesson'), 'GrammarLesson')
+const GrammarSession = page(() => import('./pages/GrammarSession'), 'GrammarSession')
+const PracticeHub = page(() => import('./pages/PracticeHub'), 'PracticeHub')
+const DictationSession = page(() => import('./pages/DictationSession'), 'DictationSession')
+const Library = page(() => import('./pages/Library'), 'Library')
+const Practice = page(() => import('./pages/Practice'), 'Practice')
+const PracticeSession = page(() => import('./pages/PracticeSession'), 'PracticeSession')
+const Progress = page(() => import('./pages/Progress'), 'Progress')
+const Review = page(() => import('./pages/Review'), 'Review')
+const ReviewSession = page(() => import('./pages/ReviewSession'), 'ReviewSession')
+const Settings = page(() => import('./pages/Settings'), 'Settings')
+const Today = page(() => import('./pages/Today'), 'Today')
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -24,6 +34,7 @@ export default function App() {
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <Suspense fallback={null}>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Today />} />
@@ -33,12 +44,18 @@ export default function App() {
           <Route path="escritura/sesion" element={<PracticeSession />} />
           <Route path="dictado" element={<Dictation />} />
           <Route path="dictado/sesion" element={<DictationSession />} />
+          <Route path="gramatica" element={<Grammar />} />
+          <Route path="gramatica/repaso" element={<GrammarSession review />} />
+          <Route path="gramatica/:id" element={<GrammarLesson />} />
+          <Route path="gramatica/:id/practica" element={<GrammarSession />} />
+          <Route path="practicar" element={<PracticeHub />} />
           <Route path="biblioteca" element={<Library />} />
           <Route path="progreso" element={<Progress />} />
           <Route path="ajustes" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

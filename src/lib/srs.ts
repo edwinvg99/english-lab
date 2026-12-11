@@ -4,7 +4,7 @@ import { startOfDay } from './dates'
 import type { Attempt, Item, SrsCard } from './types'
 
 /** Planificador FSRS: objetivo de recordar el 90 % de lo que se repasa. */
-const scheduler = fsrs(generatorParameters({ request_retention: 0.9, enable_fuzz: true }))
+export const scheduler = fsrs(generatorParameters({ request_retention: 0.9, enable_fuzz: true }))
 
 /** Crea la tarjeta de un ítem nuevo (lo marca como introducido hoy). */
 function newCard(itemId: string, now: Date): SrsCard {

@@ -34,6 +34,8 @@ export type PracticeMode =
   | 'review-typing'
   | 'review-oral'
   | 'learn'
+  | 'grammar'
+  | 'shadowing'
   | 'es-en'
   | 'en-es'
   | 'copy'
@@ -102,4 +104,50 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSpeak: true,
   soundVolume: 0.6,
   keySounds: true,
+}
+
+/** Repaso espaciado de una lección de gramática. */
+export interface GrammarCard extends Card {
+  lessonId: string
+  /** Mejor puntaje (0–1) en la última práctica. */
+  lastScore: number
+  completedAt: number
+}
+
+/** Una entrada del diario, con su corrección si la hay. */
+export interface JournalEntry {
+  id?: number
+  at: number
+  day: string
+  text: string
+  corrected?: string
+  feedback?: { original: string; corrected: string; explanation: string }[]
+  summary?: string
+}
+
+/** Una conversación con la IA. */
+export interface Conversation {
+  id?: number
+  at: number
+  scenario: string
+  messages: { role: 'user' | 'assistant'; text: string }[]
+  review?: { summary: string; mistakes: { original: string; corrected: string; explanation: string }[] }
+}
+
+/** Resultado de una prueba de nivel. */
+export interface LevelTest {
+  id?: number
+  at: number
+  /** Puntaje por área (0–1). */
+  scores: { vocabulary: number; grammar: number; listening: number }
+  /** Estimación de palabras conocidas. */
+  vocabSize: number
+  level: string
+}
+
+/** Progreso de una lectura. */
+export interface ReadingProgress {
+  textId: string
+  readAt: number
+  score: number
 }
