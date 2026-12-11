@@ -178,8 +178,8 @@ function LearnStep({ item, onDone }: { item: Item; onDone: () => void }) {
     <div className="flex flex-1 animate-rise flex-col">
       <div className="text-center">
         <Tag tone="accent">Nueva {item.kind === 'chunk' ? 'frase' : 'palabra'}</Tag>
-        <p className="mt-6 text-lg text-muted">{item.es}</p>
-        {item.esAlt && <p className="mt-1 text-xs text-faint">también: {item.esAlt.join(', ')}</p>}
+        <p className="mt-6 text-2xl text-muted">{item.es}</p>
+        {item.esAlt && <p className="mt-2 text-sm text-faint">también: {item.esAlt.join(', ')}</p>}
       </div>
 
       <div className="my-12">
@@ -201,9 +201,9 @@ function LearnStep({ item, onDone }: { item: Item; onDone: () => void }) {
       </div>
 
       {item.example && (
-        <div className="mx-auto mt-10 max-w-md text-center">
-          <p className="text-[15px] leading-relaxed">{item.example}</p>
-          {item.exampleEs && <p className="mt-1 text-sm text-muted">{item.exampleEs}</p>}
+        <div className="mx-auto mt-10 max-w-xl text-center">
+          <p className="text-lg leading-relaxed">{item.example}</p>
+          {item.exampleEs && <p className="mt-1 text-base text-muted">{item.exampleEs}</p>}
         </div>
       )}
 
@@ -260,7 +260,7 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
     <div className="flex flex-1 animate-rise flex-col">
       <div className="text-center">
         <p className="eyebrow">{step.round > 0 ? 'Otra vez' : 'Escribe en inglés'}</p>
-        <p className="display mt-5 text-4xl sm:text-5xl">{item.es}</p>
+        <p className="display mt-6 text-5xl sm:text-6xl">{item.es}</p>
       </div>
 
       <div className="my-14">
@@ -277,7 +277,7 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
 
       <div className="min-h-40">
         {result ? (
-          <div className="mx-auto flex max-w-md animate-rise flex-col items-center gap-5 text-center">
+          <div className="mx-auto flex max-w-xl animate-rise flex-col items-center gap-5 text-center">
             <div className="flex items-center gap-3">
               <Tag tone={result.grade === Rating.Again ? 'bad' : result.grade === Rating.Hard ? 'default' : 'ok'}>
                 {RATING_LABEL[result.grade]}
@@ -286,8 +286,8 @@ function TypedRecall({ step, onGraded, onNext }: RecallProps) {
             </div>
             {item.example && (
               <div>
-                <p className="text-[15px] leading-relaxed">{item.example}</p>
-                {item.exampleEs && <p className="mt-1 text-sm text-muted">{item.exampleEs}</p>}
+                <p className="text-lg leading-relaxed">{item.example}</p>
+                {item.exampleEs && <p className="mt-1 text-base text-muted">{item.exampleEs}</p>}
               </div>
             )}
             <div className="flex items-center gap-3">
@@ -372,12 +372,12 @@ function OralRecall({ step, onGraded, onNext }: RecallProps) {
     <div className="flex flex-1 animate-rise flex-col">
       <div className="text-center">
         <p className="eyebrow">Dilo en voz alta en inglés</p>
-        <p className="display mt-5 text-4xl sm:text-5xl">{item.es}</p>
+        <p className="display mt-6 text-5xl sm:text-6xl">{item.es}</p>
       </div>
 
       <div className="my-14 flex min-h-24 items-center justify-center">
         {shown ? (
-          <p className="animate-rise font-mono text-4xl tracking-tight sm:text-5xl">{item.en}</p>
+          <p className="animate-rise font-mono text-5xl tracking-tight sm:text-7xl">{item.en}</p>
         ) : (
           <Button variant="secondary" size="lg" onClick={show} onKeyDown={(e) => e.preventDefault()}>
             Mostrar respuesta
@@ -388,9 +388,9 @@ function OralRecall({ step, onGraded, onNext }: RecallProps) {
       {shown && (
         <div className="flex animate-rise flex-col items-center gap-8">
           {item.example && (
-            <div className="max-w-md text-center">
-              <p className="text-[15px] leading-relaxed">{item.example}</p>
-              {item.exampleEs && <p className="mt-1 text-sm text-muted">{item.exampleEs}</p>}
+            <div className="max-w-xl text-center">
+              <p className="text-lg leading-relaxed">{item.example}</p>
+              {item.exampleEs && <p className="mt-1 text-base text-muted">{item.exampleEs}</p>}
             </div>
           )}
           <SpeakButton text={item.en} withSlow />

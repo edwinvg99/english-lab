@@ -88,6 +88,10 @@ export interface Settings {
   voiceURI: string | null
   rate: number
   autoSpeak: boolean
+  /** Volumen de los sonidos de la app (0 = silencio, 1 = máximo). */
+  soundVolume: number
+  /** Clic al escribir cada letra. */
+  keySounds: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -96,4 +100,6 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceURI: null,
   rate: 0.95,
   autoSpeak: true,
+  soundVolume: 0.6,
+  keySounds: true,
 }

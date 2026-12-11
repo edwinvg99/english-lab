@@ -13,7 +13,7 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Fuentes alojadas localmente (Inter, Instrument Serif, JetBrains Mono)
 - [x] Rutas y layout: barra lateral en escritorio, barra inferior en móvil
 - [x] Base de datos local en el navegador (IndexedDB con Dexie)
-- [x] PWA instalable (manifest, íconos, funciona sin conexión)
+- [x] PWA instalable (manifest, íconos, funciona sin conexión) y actualización automática al publicar
 - [x] Pruebas unitarias con Vitest
 - [x] Despliegue automático en GitHub Pages con GitHub Actions
 
@@ -33,6 +33,9 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Modos: español → inglés, inglés → español, copia, escuchar y escribir, ambos idiomas
 - [x] Métricas por sesión: precisión, palabras por minuto, errores por palabra
 - [x] Registro de errores por palabra para detectar las más difíciles
+- [x] Apóstrofos y guiones se escriben solos ("im" → I’m)
+- [x] Cursor `|` parpadeante en la posición actual
+- [x] Sonidos sintetizados: tecla, error y palabra completa, con volumen y opción de silenciar
 
 ## Fase 3 — Dictado y voz de lectura
 - [x] Voz en inglés del navegador (Text-to-Speech) con elección de voz y velocidad

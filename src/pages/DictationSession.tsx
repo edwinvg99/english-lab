@@ -145,7 +145,7 @@ function DictationStep({ sentence, onDone }: { sentence: Sentence; onDone: (r: R
         {done && (
           <div className="flex animate-rise flex-col items-center gap-5 text-center">
             {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} fallos</Tag>}
-            <p className="text-muted">{sentence.es}</p>
+            <p className="text-lg text-muted">{sentence.es}</p>
             <Button variant="primary" onClick={complete}>
               Siguiente <IconArrowRight size={16} />
             </Button>

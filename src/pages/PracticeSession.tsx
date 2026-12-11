@@ -195,7 +195,7 @@ function PromptWord({ eyebrow, text, mono = false, small = false }: { eyebrow: s
       <p className="eyebrow">{eyebrow}</p>
       {text && (
         <p
-          className={`mt-5 ${mono ? 'font-mono text-3xl tracking-tight sm:text-4xl' : small ? 'text-lg text-muted' : 'display text-4xl sm:text-5xl'}`}
+          className={`mt-5 ${mono ? 'font-mono text-4xl tracking-tight sm:text-5xl' : small ? 'text-2xl text-muted' : 'display text-5xl sm:text-6xl'}`}
         >
           {text}
         </p>
@@ -274,7 +274,7 @@ function Exercise({
         {done && waitForEnter ? (
           <div className="flex animate-rise flex-col items-center gap-5 text-center">
             {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} fallos</Tag>}
-            {showMeaningWhenDone && <p className="text-muted">{item.es}</p>}
+            {showMeaningWhenDone && <p className="text-xl text-muted">{item.es}</p>}
             <div className="flex items-center gap-3">
               <SpeakButton text={item.en} withSlow />
               <Button variant="primary" onClick={complete}>

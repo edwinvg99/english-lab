@@ -3,6 +3,7 @@ import { Button, PageHeader } from '../components/ui'
 import { useSettings } from '../hooks/useSettings'
 import { db, saveSettings } from '../lib/db'
 import { englishVoices, speak } from '../lib/speech'
+import { soundError, soundKey, soundSuccess } from '../lib/sound'
 import { ensureSeed } from '../lib/seed'
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -15,6 +16,27 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
       <div className="flex shrink-0 items-center gap-3">{children}</div>
     </div>
   )
+}
+
+function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={() => onChange(!on)}
+      className={`relative h-6 w-11 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-line-strong'}`}
+    >
+      <span className={`absolute top-0.5 size-5 rounded-full bg-bg transition-[left] ${on ? 'left-[22px]' : 'left-0.5'}`} />
+    </button>
+  )
+}
+
+function testSounds(volume: number) {
+  soundKey(volume)
+  setTimeout(() => soundKey(volume), 110)
+  setTimeout(() => soundError(volume), 320)
+  setTimeout(() => soundSuccess(volume, true), 700)
 }
 
 const select =
@@ -140,15 +162,33 @@ export function Settings() {
             <span className="w-10 font-mono text-sm tabular-nums text-muted">{s.rate.toFixed(2)}</span>
           </Row>
           <Row title="Pronunciar automáticamente" hint="Reproduce la palabra al presentarla y al responderla.">
-            <button
-              role="switch"
-              aria-checked={s.autoSpeak}
-              aria-label="Pronunciar automáticamente"
-              onClick={() => void saveSettings({ autoSpeak: !s.autoSpeak })}
-              className={`relative h-6 w-11 rounded-full transition-colors ${s.autoSpeak ? 'bg-accent' : 'bg-line-strong'}`}
-            >
-              <span className={`absolute top-0.5 size-5 rounded-full bg-bg transition-[left] ${s.autoSpeak ? 'left-[22px]' : 'left-0.5'}`} />
-            </button>
+            <Switch on={s.autoSpeak} label="Pronunciar automáticamente" onChange={(v) => void saveSettings({ autoSpeak: v })} />
+          </Row>
+        </div>
+      </section>
+
+      <section className="mb-10">
+        <p className="eyebrow mb-1">Sonido</p>
+        <div className="divide-y divide-line border-y border-line">
+          <Row title="Volumen de efectos" hint="Confirmación al acertar, aviso al fallar y clic de teclas. En 0 queda en silencio.">
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={s.soundVolume}
+              onChange={(e) => void saveSettings({ soundVolume: Number(e.target.value) })}
+              onPointerUp={() => testSounds(s.soundVolume)}
+              className="w-40 accent-[var(--color-accent)]"
+              aria-label="Volumen de efectos"
+            />
+            <span className="w-10 font-mono text-sm tabular-nums text-muted">{Math.round(s.soundVolume * 100)}</span>
+            <Button size="sm" onClick={() => testSounds(s.soundVolume)}>
+              Probar
+            </Button>
+          </Row>
+          <Row title="Sonido al escribir" hint="Un clic suave con cada letra correcta.">
+            <Switch on={s.keySounds} label="Sonido al escribir" onChange={(v) => void saveSettings({ keySounds: v })} />
           </Row>
         </div>
       </section>

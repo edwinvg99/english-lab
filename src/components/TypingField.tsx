@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useSettings } from '../hooks/useSettings'
+import { soundError, soundKey, soundSuccess } from '../lib/sound'
 import { currentAnswer, isDone, type TypingState } from '../lib/typing'
 
 export type Reveal = 'hidden' | 'faint'
@@ -19,9 +21,9 @@ interface Props {
 }
 
 const SIZE = {
-  xl: 'text-4xl sm:text-5xl gap-y-3',
-  lg: 'text-2xl sm:text-3xl gap-y-3',
-  md: 'text-xl sm:text-2xl gap-y-2.5',
+  xl: 'text-5xl sm:text-7xl gap-y-4',
+  lg: 'text-4xl sm:text-5xl gap-y-4',
+  md: 'text-2xl sm:text-4xl gap-y-3.5',
 }
 
 /**
@@ -34,10 +36,21 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
   const done = isDone(state)
   const answer = currentAnswer(state)
   const pos = state.typed.length
+  const { soundVolume, keySounds } = useSettings()
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true })
   }, [])
+
+  // Sonidos: clic por letra, golpe grave al fallar y acorde al terminar.
+  const prev = useRef({ pos, wrongTick: state.wrongTick, done })
+  useEffect(() => {
+    const p = prev.current
+    if (done && !p.done) soundSuccess(soundVolume, state.missed.length === 0)
+    else if (state.wrongTick > p.wrongTick) soundError(soundVolume)
+    else if (pos > p.pos && keySounds) soundKey(soundVolume)
+    prev.current = { pos, wrongTick: state.wrongTick, done }
+  }, [pos, state.wrongTick, state.missed.length, done, soundVolume, keySounds])
 
   // Recupera el foco al volver a la pestaña.
   useEffect(() => {
@@ -112,7 +125,20 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
               const typed = i < pos
               const missed = state.missed.includes(i)
               const current = i === pos && !done
-              if (ch === ' ') return <span key={i} className="w-[0.6em]" />
+              const caret = current && (
+                <span
+                  key={pos}
+                  className={`absolute -left-[0.06em] top-[0.12em] bottom-[0.08em] w-[3px] rounded-full bg-accent ${
+                    focused ? 'animate-caret' : 'opacity-30'
+                  }`}
+                />
+              )
+              if (ch === ' ')
+                return (
+                  <span key={i} className="relative w-[0.6em]">
+                    {caret}
+                  </span>
+                )
               let cls = 'text-transparent'
               if (typed) cls = perfect ? 'text-ok' : missed ? 'text-bad' : 'text-fg'
               else if (reveal === 'faint') cls = 'text-faint'
@@ -123,14 +149,8 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
                   className={`relative inline-block min-w-[0.6em] text-center transition-colors duration-150 ${cls}`}
                 >
                   {typed || reveal === 'faint' ? ch : '·'}
-                  {underline && (
-                    <span
-                      className={`absolute inset-x-[0.08em] bottom-[0.05em] h-px ${current && focused ? 'bg-accent' : 'bg-line-strong'}`}
-                    />
-                  )}
-                  {current && focused && (
-                    <span className="absolute inset-x-[0.08em] -bottom-[0.18em] h-[2px] animate-pulse rounded-full bg-accent" />
-                  )}
+                  {underline && <span className="absolute inset-x-[0.1em] bottom-[0.05em] h-[2px] rounded-full bg-line-strong" />}
+                  {caret}
                 </span>
               )
             })}

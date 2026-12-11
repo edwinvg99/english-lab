@@ -21,7 +21,7 @@ describe('motor de escritura', () => {
 
   it('ignora mayúsculas, tildes y comillas tipográficas', () => {
     expect(isDone(type(createTyping('Árbol'), 'arbol'))).toBe(true)
-    expect(isDone(type(createTyping('don’t'), "don't"))).toBe(true)
+    expect(isDone(type(createTyping('don’t'), 'dont'))).toBe(true)
     expect(type(createTyping('Árbol'), 'arbol').typed).toBe('Árbol')
   })
 
@@ -58,5 +58,18 @@ describe('motor de escritura', () => {
 
   it('salta la puntuación inicial', () => {
     expect(createTyping('¿Qué?', { skip: PUNCTUATION }).typed).toBe('¿')
+  })
+
+  it('el apóstrofo y el guion se escriben solos', () => {
+    const s = type(createTyping('I’m working on it'), 'im working on it')
+    expect(isDone(s)).toBe(true)
+    expect(s.errors).toBe(0)
+    expect(isDone(type(createTyping('trade-off'), 'tradeoff'))).toBe(true)
+  })
+
+  it('teclear el apóstrofo de todos modos no es error', () => {
+    const s = type(createTyping('I’m'), "i'm")
+    expect(isDone(s)).toBe(true)
+    expect(s.errors).toBe(0)
   })
 })

@@ -28,6 +28,13 @@ export interface TypingOptions {
 /** Puntuación que no hace falta escribir en frases largas. */
 export const PUNCTUATION = /[.,!?;:"¿¡“”()…]/
 
+/** Siempre se escriben solos: apóstrofos y guiones ("I’m" se escribe "im", "trade-off" → "tradeoff"). */
+export const ALWAYS_SKIP = /['’‘-]/
+
+function skippable(s: TypingState, ch: string): boolean {
+  return ALWAYS_SKIP.test(ch) || (s.skip !== null && s.skip.test(ch))
+}
+
 export function createTyping(answers: string | string[], opts: TypingOptions = {}): TypingState {
   const list = (Array.isArray(answers) ? answers : [answers]).filter((a) => a.length > 0)
   if (list.length === 0) throw new Error('createTyping: se necesita al menos una respuesta')
@@ -66,10 +73,9 @@ function advance(s: TypingState, nextTyped: string, now: number): TypingState {
 /** Escribe los caracteres de `skip` que siguen y marca si terminó. */
 function autoSkip(s: TypingState, now: number): TypingState {
   let typed = s.typed
-  if (s.skip) {
+  {
     const answer = currentAnswer({ ...s, typed })
-    while (typed.length < answer.length && s.skip.test(answer[typed.length])) {
-      // Si la siguiente letra es un espacio tras la puntuación, lo dejamos para el usuario.
+    while (typed.length < answer.length && skippable(s, answer[typed.length])) {
       typed += answer[typed.length]
     }
   }
@@ -80,6 +86,8 @@ function autoSkip(s: TypingState, now: number): TypingState {
 export function press(s: TypingState, key: string, now = Date.now()): TypingState {
   if (isDone(s) || key.length !== 1) return s
   const started = s.startedAt ?? now
+  // Teclear un apóstrofo o un signo que se escribe solo no cuenta como error.
+  if (skippable(s, key) || ALWAYS_SKIP.test(foldChar(key))) return s
   const pos = s.typed.length
   const k = foldChar(key)
   const match = s.answers.find(

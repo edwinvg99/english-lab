@@ -19,7 +19,7 @@ export function Layout() {
 
   if (focus) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 pb-10 pt-6 sm:px-8">
+      <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-5 pb-10 pt-6 sm:px-10">
         <Outlet />
       </main>
     )
