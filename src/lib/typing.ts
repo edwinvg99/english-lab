@@ -31,7 +31,8 @@ export const PUNCTUATION = /[.,!?;:"¿¡“”()…]/
 /** Siempre se escriben solos: apóstrofos y guiones ("I’m" se escribe "im", "trade-off" → "tradeoff"). */
 export const ALWAYS_SKIP = /['’‘-]/
 
-function skippable(s: TypingState, ch: string): boolean {
+/** Caracteres que se escriben solos (apóstrofos, guiones y, en frases, la puntuación). */
+export function skippable(s: TypingState, ch: string): boolean {
   return ALWAYS_SKIP.test(ch) || (s.skip !== null && s.skip.test(ch))
 }
 

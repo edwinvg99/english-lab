@@ -273,7 +273,7 @@ function Exercise({
       <div className="flex min-h-32 flex-col items-center gap-5">
         {done && waitForEnter ? (
           <div className="flex animate-rise flex-col items-center gap-5 text-center">
-            {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} fallos</Tag>}
+            {typing.state.missed.length === 0 ? <Tag tone="ok">Perfecto</Tag> : <Tag tone="bad">{typing.state.errors + typing.state.hints} {typing.state.errors + typing.state.hints === 1 ? "fallo" : "fallos"}</Tag>}
             {showMeaningWhenDone && <p className="text-xl text-muted">{item.es}</p>}
             <div className="flex items-center gap-3">
               <SpeakButton text={item.en} withSlow />

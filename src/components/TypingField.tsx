@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useSettings } from '../hooks/useSettings'
 import { soundError, soundKey, soundSuccess } from '../lib/sound'
-import { currentAnswer, isDone, type TypingState } from '../lib/typing'
+import { currentAnswer, isDone, skippable, type TypingState } from '../lib/typing'
 
 export type Reveal = 'hidden' | 'faint'
 
@@ -38,8 +38,33 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
   const pos = state.typed.length
   const { soundVolume, keySounds } = useSettings()
 
+  // Foco automático al empezar cada ejercicio (también si el botón anterior se quedó con el foco).
+  const answersKey = state.answers.join('|')
   useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true })
+    const focus = () => inputRef.current?.focus({ preventScroll: true })
+    focus()
+    const t = setTimeout(focus, 60)
+    return () => clearTimeout(t)
+  }, [answersKey])
+
+  // Si el foco se perdió, cualquier letra que escribas vuelve al campo sin perderse.
+  const pressRef = useRef(onPress)
+  useEffect(() => {
+    pressRef.current = onPress
+  }, [onPress])
+  useEffect(() => {
+    const onWindowKey = (e: globalThis.KeyboardEvent) => {
+      const input = inputRef.current
+      if (!input || document.activeElement === input || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (e.key.length !== 1 || e.key === ' ') return
+      e.preventDefault()
+      input.focus({ preventScroll: true })
+      pressRef.current(e.key)
+    }
+    window.addEventListener('keydown', onWindowKey)
+    return () => window.removeEventListener('keydown', onWindowKey)
   }, [])
 
   // Sonidos: clic por letra, golpe grave al fallar y acorde al terminar.
@@ -139,16 +164,19 @@ export function TypingField({ state, onPress, onHint, onReveal, onContinue, onRe
                     {caret}
                   </span>
                 )
+              // Apóstrofos y puntuación se escriben solos: se muestran tal cual, sin casilla.
+              const skip = skippable(state, ch)
+              const auto = !typed && skip
               let cls = 'text-transparent'
               if (typed) cls = perfect ? 'text-ok' : missed ? 'text-bad' : 'text-fg'
-              else if (reveal === 'faint') cls = 'text-faint'
-              const underline = !typed && reveal === 'hidden'
+              else if (reveal === 'faint' || auto) cls = 'text-faint'
+              const underline = !typed && !auto && reveal === 'hidden'
               return (
                 <span
                   key={i}
-                  className={`relative inline-block min-w-[0.6em] text-center transition-colors duration-150 ${cls}`}
+                  className={`relative inline-block text-center transition-colors duration-150 ${skip ? '-mx-[0.2em]' : 'min-w-[0.6em]'} ${cls}`}
                 >
-                  {typed || reveal === 'faint' ? ch : '·'}
+                  {typed || auto || reveal === 'faint' ? ch : '·'}
                   {underline && <span className="absolute inset-x-[0.1em] bottom-[0.05em] h-[2px] rounded-full bg-line-strong" />}
                   {caret}
                 </span>
