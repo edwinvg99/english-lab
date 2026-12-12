@@ -7,7 +7,7 @@ import { Summary } from '../components/Summary'
 import { ResultTag } from '../components/ResultTag'
 import { TypingField } from '../components/TypingField'
 import { Button, IconButton } from '../components/ui'
-import { SENTENCES } from '../data/sentences'
+import { sentencesFor } from '../data/sentences'
 import { useActivityTimer } from '../hooks/useActivityTimer'
 import { useSpeak } from '../hooks/useSpeak'
 import { useTyping } from '../hooks/useTyping'
@@ -15,7 +15,7 @@ import { db } from '../lib/db'
 import { shuffle } from '../lib/random'
 import { elapsedMs, isDone, PUNCTUATION, realErrors, typoCount } from '../lib/typing'
 import type { Sentence } from '../lib/types'
-import type { DictationLevel } from './modes'
+import { DICTATION_LABEL, type DictationLevel } from './modes'
 
 interface Result {
   sentence: Sentence
@@ -29,7 +29,7 @@ export function DictationSession() {
   const [params] = useSearchParams()
   const level = (params.get('nivel') as DictationLevel) ?? 'A1'
   const size = Number(params.get('n') ?? 8)
-  const sentences = useMemo(() => shuffle(SENTENCES.filter((s) => s.level === level)).slice(0, size), [level, size])
+  const sentences = useMemo(() => shuffle(sentencesFor(level)).slice(0, size), [level, size])
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Result[]>([])
 
@@ -71,7 +71,7 @@ export function DictationSession() {
   const sentence = sentences[index]
   return (
     <>
-      <SessionHeader done={index} total={sentences.length} exitTo="/dictado" title={`Dictado ${level}`} />
+      <SessionHeader done={index} total={sentences.length} exitTo="/dictado" title={`Dictado ${DICTATION_LABEL[level]}`} />
       <DictationStep
         key={sentence.id}
         sentence={sentence}
@@ -95,6 +95,15 @@ function DictationStep({ sentence, onDone }: { sentence: Sentence; onDone: (r: R
     setPlays((n) => n + 1)
     say(sentence.en, { slow })
   }
+
+  // La palabra donde va el cursor, para escucharla sola y lento.
+  const currentWord = (() => {
+    const pos = typing.state.typed.length
+    const text = sentence.en
+    const start = text.lastIndexOf(' ', pos - 1) + 1
+    const end = text.indexOf(' ', pos)
+    return text.slice(start, end === -1 ? undefined : end).replace(/[.,!?;:]/g, '')
+  })()
 
   // Reproduce la frase al mostrarla.
   useEffect(() => {
@@ -123,9 +132,14 @@ function DictationStep({ sentence, onDone }: { sentence: Sentence; onDone: (r: R
           <IconButton label="Repetir lento" onClick={() => play(true)} className="!size-14">
             <IconTurtle size={22} />
           </IconButton>
+          {!done && (
+            <Button variant="ghost" onClick={() => say(currentWord, { slow: true })} className="!h-14">
+              Solo esta palabra
+            </Button>
+          )}
         </div>
         <p className="text-xs text-faint">
-          {plays <= 1 ? 'No hace falta escribir puntos ni comas.' : `Escuchada ${plays} veces`}
+          {plays <= 1 ? 'No hace falta escribir puntos ni comas.' : `Escuchada ${plays} veces`} · Tras 3 intentos en una letra, se muestra sola.
         </p>
       </div>
 

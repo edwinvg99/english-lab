@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { runMigrations } from './lib/migrations'
 import { ensureSeed } from './lib/seed'
 
 /** Carga cada pantalla solo cuando se abre (archivos más pequeños, inicio más rápido). */
@@ -37,7 +38,9 @@ export default function App() {
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    void ensureSeed().then(() => setReady(true))
+    void ensureSeed()
+      .then(() => runMigrations())
+      .then(() => setReady(true))
   }, [])
 
   if (!ready) return null

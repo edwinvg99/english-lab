@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { IconGrid, IconSettings } from './icons'
+import { useInstall } from '../lib/install'
 import { isFocusRoute, PRACTICE, STUDY, YOU, type NavItem } from './nav'
 
 function SideLink({ to, label, icon: Icon, end }: NavItem) {
@@ -60,6 +61,7 @@ export function Layout() {
           <Group title="Tú" items={YOU} />
         </nav>
         <div className="mt-auto">
+          <InstallLink />
           <SideLink to="/ajustes" label="Ajustes" icon={IconSettings} />
         </div>
       </aside>
@@ -100,5 +102,20 @@ export function Layout() {
         ))}
       </nav>
     </div>
+  )
+}
+
+/** Botón para instalar la app en el escritorio (solo si el navegador lo ofrece). */
+function InstallLink() {
+  const { canInstall, installed, install } = useInstall()
+  if (!canInstall || installed) return null
+  return (
+    <button
+      type="button"
+      onClick={() => void install()}
+      className="mb-2 flex w-full items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2.5 text-left text-sm text-fg transition-colors hover:border-accent/60"
+    >
+      <span className="text-accent">↓</span> Instalar en el escritorio
+    </button>
   )
 }

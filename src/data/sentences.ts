@@ -50,13 +50,35 @@ const BY_LEVEL: Partial<Record<Exclude<Level, 'tech'>, [string, string][]>> = {
   ],
 }
 
-export const SENTENCES: Sentence[] = (Object.keys(BY_LEVEL) as (keyof typeof BY_LEVEL)[]).flatMap(
-  (level) =>
-    (BY_LEVEL[level] ?? []).map(([en, es]) => ({
-      id: slug(en),
-      en,
-      es,
-      level,
-      tags: [],
-    })),
-)
+/** Frases de 2 a 4 palabras para empezar a entrenar el oído (nivel "Inicio"). */
+const STARTER: [string, string][] = [
+  ['I am ready.', 'Estoy listo.'],
+  ['It works.', 'Funciona.'],
+  ['Good morning, team.', 'Buenos días, equipo.'],
+  ['I need help.', 'Necesito ayuda.'],
+  ['The test failed.', 'La prueba falló.'],
+  ['I fixed it.', 'Lo arreglé.'],
+  ['See you later.', 'Nos vemos luego.'],
+  ['I have a question.', 'Tengo una pregunta.'],
+  ['Thank you very much.', 'Muchas gracias.'],
+  ['The code is ready.', 'El código está listo.'],
+  ['I work from home.', 'Trabajo desde casa.'],
+  ['It is my turn.', 'Es mi turno.'],
+  ['I do not know.', 'No sé.'],
+  ['We start at nine.', 'Empezamos a las nueve.'],
+  ['Open the file.', 'Abre el archivo.'],
+  ['I am almost done.', 'Ya casi termino.'],
+]
+
+export const SENTENCES: Sentence[] = [
+  ...STARTER.map(([en, es]) => ({ id: slug(en), en, es, level: 'A1' as const, tags: ['inicio'] })),
+  ...(Object.keys(BY_LEVEL) as (keyof typeof BY_LEVEL)[]).flatMap((level) =>
+    (BY_LEVEL[level] ?? []).map(([en, es]) => ({ id: slug(en), en, es, level, tags: [] })),
+  ),
+]
+
+/** Frases de un nivel del dictado ("inicio" son las frases cortas). */
+export function sentencesFor(level: 'inicio' | 'A1' | 'A2' | 'B1'): Sentence[] {
+  if (level === 'inicio') return SENTENCES.filter((s) => s.tags.includes('inicio'))
+  return SENTENCES.filter((s) => s.level === level && !s.tags.includes('inicio'))
+}

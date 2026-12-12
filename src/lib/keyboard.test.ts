@@ -38,3 +38,13 @@ describe('errores de tecleo en el motor', () => {
     expect(realErrors(s)).toBe(2)
   })
 })
+
+describe('pista automática', () => {
+  it('muestra la letra tras 3 fallos en la misma posición', () => {
+    const s = type('have', 'hzzz')
+    expect(s.typed).toBe('ha')
+    expect(s.hints).toBe(1)
+    expect(s.errors).toBe(3)
+    expect(realErrors(s)).toBe(3)
+  })
+})

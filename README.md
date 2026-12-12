@@ -76,6 +76,14 @@ El diccionario sin conexión (`public/dict-en-es.json`, ~26 000 palabras) se gen
 partir de [Wiktionary](https://en.wiktionary.org). Licencia de esos datos: CC BY 4.0 (doozan) sobre contenido de
 Wiktionary (CC BY-SA). Gracias a ambos proyectos.
 
+## Plan adaptativo
+
+El plan de **Hoy** mide tus intentos de los últimos 7 días. Si una habilidad (escucha, escribir de memoria o gramática) baja del 60 % de intentos limpios, su bloque gana 5 minutos, que salen de gramática o de «Escuchar o leer» (el repaso nunca cede tiempo). El bloque de gramática recomienda una lección según los errores que repites en el Diario y en Conversación.
+
+## Instalar como app de escritorio
+
+En Chrome o Edge, pulsa **Instalar en el escritorio** (barra lateral o Ajustes) o el ícono de instalar en la barra de direcciones. Queda un ícono en el escritorio y en el menú inicio, abre en su propia ventana y funciona sin conexión.
+
 ## Errores de tecleo
 
 Si escribes una letra vecina en el teclado, inviertes dos letras o repites una, y lo corriges enseguida, la app lo cuenta como **error de tecleo**: no baja la calificación, no resta precisión y no aparece en «Palabras más difíciles». Si el error fue de dedo pero no se detectó, pulsa `T` (o el botón «Fue un error de tecleo») al terminar.

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { PageHeader, Stat } from '../components/ui'
+import { misses as countMisses } from '../lib/migrations'
 import { db } from '../lib/db'
 import { ACTIVITY_LABEL } from '../lib/activity'
 import { addDays, dayKey, formatMinutes, streak } from '../lib/dates'
@@ -38,7 +39,7 @@ export function Progress() {
 
   // Precisión de los últimos 7 días (intentos escritos sin errores ni pistas).
   const week = attempts.filter((a) => a.at > Date.now() - 7 * 864e5 && a.mode !== 'review-oral')
-  const accuracy = week.length ? Math.round((week.filter((a) => a.errors + a.hints === 0).length / week.length) * 100) : null
+  const accuracy = week.length ? Math.round((week.filter((a) => countMisses(a) === 0).length / week.length) * 100) : null
 
   // Mapa de actividad: columnas = semanas (lunes a domingo).
   const end = new Date()
@@ -58,8 +59,8 @@ export function Progress() {
   // Palabras más difíciles (30 días).
   const misses = new Map<string, number>()
   for (const a of attempts) {
-    if (a.itemId.startsWith('s:')) continue
-    const m = a.errors + a.hints
+    if (a.itemId.startsWith('s:') || a.itemId.startsWith('g:')) continue
+    const m = countMisses(a)
     if (m > 0) misses.set(a.itemId, (misses.get(a.itemId) ?? 0) + m)
   }
   const hardest = [...misses.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)

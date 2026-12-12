@@ -4,6 +4,7 @@ import { useSettings } from '../hooks/useSettings'
 import { chat } from '../lib/ai'
 import { buildSnapshot, isSnapshot, restoreSnapshot } from '../lib/backup'
 import { db, saveSettings } from '../lib/db'
+import { useInstall } from '../lib/install'
 import { onSyncStatus, restoreFromCloud, syncNow, syncStatus } from '../lib/sync'
 import { englishVoices, speak } from '../lib/speech'
 import { soundError, soundKey, soundSuccess } from '../lib/sound'
@@ -178,6 +179,7 @@ export function Settings() {
       <section>
         <p className="eyebrow mb-1">Datos</p>
         <div className="divide-y divide-line border-y border-line">
+          <InstallRow />
           <CloudRow enabled={s.cloudSync} connected={Boolean(s.aiEndpoint && s.aiToken)} onMessage={setMessage} />
           <Row title="Copia en archivo" hint="Descarga todo tu progreso en un archivo .json, o cárgalo desde uno.">
             <Button size="sm" onClick={() => void exportData()}>
@@ -313,6 +315,25 @@ function CloudRow({ enabled, connected, onMessage }: { enabled: boolean; connect
       <Button size="sm" disabled={!connected} onClick={() => void restore()}>
         Restaurar
       </Button>
+    </Row>
+  )
+}
+
+/** Instalar como app de escritorio (ícono propio, ventana sin barra del navegador). */
+function InstallRow() {
+  const { canInstall, installed, install } = useInstall()
+  const hint = installed
+    ? 'Ya la estás usando como app instalada.'
+    : canInstall
+      ? 'Crea un ícono en el escritorio y en el menú inicio; se abre en su propia ventana y funciona sin conexión.'
+      : 'En Chrome o Edge: menú ⋮ → Transmitir, guardar y compartir → Instalar página como app (o el ícono de instalar en la barra de direcciones).'
+  return (
+    <Row title="App de escritorio" hint={hint}>
+      {canInstall && !installed && (
+        <Button size="sm" variant="primary" onClick={() => void install()}>
+          Instalar
+        </Button>
+      )}
     </Row>
   )
 }

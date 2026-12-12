@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
+import { listenForInstall } from './lib/install'
 import { startAutoSync } from './lib/sync'
 
 // Busca versiones nuevas al abrir y cada hora; si hay una, la activa y recarga.
@@ -14,6 +15,7 @@ registerSW({
 })
 
 startAutoSync()
+listenForInstall()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

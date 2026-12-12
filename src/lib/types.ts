@@ -52,6 +52,8 @@ export interface Attempt {
   /** De esos errores, cuántos fueron de tecleo (no cuentan como desconocimiento). */
   typos?: number
   hints: number
+  /** Intento viejo con errores que no eran desconocimiento (ver migrations.ts): no cuenta en estadísticas. */
+  noisy?: boolean
   ms: number
   rating?: Grade
   at: number

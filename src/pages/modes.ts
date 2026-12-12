@@ -12,7 +12,8 @@ export const TYPING_MODES: { value: TypingMode; label: string; description: stri
 
 export type Source = 'aprendidas' | 'todas' | 'dificiles'
 
-export const DICTATION_LEVELS = ['A1', 'A2', 'B1'] as const
+export const DICTATION_LEVELS = ['inicio', 'A1', 'A2', 'B1'] as const
+export const DICTATION_LABEL: Record<DictationLevel, string> = { inicio: 'Inicio', A1: 'A1', A2: 'A2', B1: 'B1' }
 export type DictationLevel = (typeof DICTATION_LEVELS)[number]
 
 

@@ -110,7 +110,7 @@ export function press(s: TypingState, key: string, now = Date.now()): TypingStat
     const typo = wrong?.length === 1 && looksLikeTypo(wrong[0], match, pos)
     return advance({ ...s, startedAt: started, typos: s.typos + (typo ? 1 : 0) }, s.typed + match[pos], now)
   }
-  return {
+  const wrong: TypingState = {
     ...s,
     startedAt: started,
     wrongAt: { ...s.wrongAt, [pos]: [...(s.wrongAt[pos] ?? []), k] },
@@ -118,7 +118,14 @@ export function press(s: TypingState, key: string, now = Date.now()): TypingStat
     missed: markMissed(s.missed, pos),
     wrongTick: s.wrongTick + 1,
   }
+  // Tras varios intentos fallidos en la misma letra, se muestra sola (cuenta como pista):
+  // así no se adivina tecla por tecla.
+  if (wrong.wrongAt[pos].length >= AUTO_HINT_AFTER) return hint(wrong, now)
+  return wrong
 }
+
+/** Intentos fallidos en una misma letra antes de mostrarla. */
+export const AUTO_HINT_AFTER = 3
 
 /** Escribe la siguiente letra por el usuario. Cuenta como pista. */
 export function hint(s: TypingState, now = Date.now()): TypingState {

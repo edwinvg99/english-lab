@@ -3,7 +3,7 @@
 Plan de construcción por fases. Cada fase deja la app funcionando y se construye sobre la anterior.
 Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 
-**Estado actual:** v0.8.0 — fases 0 a 11 completas, IA conectada, traducción al pasar el cursor, errores de tecleo y progreso guardado en la nube.
+**Estado actual:** v0.9.0 — fases 0 a 11 completas, IA, progreso en la nube y plan diario adaptativo.
 
 ---
 
@@ -97,6 +97,11 @@ Marca: `[x]` hecho · `[ ]` pendiente · `[~]` en progreso.
 - [x] Worker: reintentos ante saturación de Gemini, modelo de respaldo y razonamiento apagado para respuestas rápidas
 - [x] Errores de tecleo: se detectan solos (tecla vecina, letras invertidas, letra repetida) o se marcan con `T`; no cuentan como "no la sabía" ni en las palabras difíciles
 - [x] Progreso en la nube: copia automática en Cloudflare Workers KV (última + una por día) y restaurar desde Ajustes
+- [x] Plan adaptativo: la habilidad más floja de la semana (escucha, escribir de memoria, gramática) gana 5 min; el repaso nunca cede tiempo
+- [x] Lección recomendada según los errores del diario y las conversaciones; nueva lección «I o I'm»
+- [x] Pista automática tras 3 fallos en la misma letra; dictado nivel «Inicio» (2–4 palabras), nivel recomendado y botón «Solo esta palabra»
+- [x] Intentos viejos con ruido (antes del arreglo del apóstrofo) no cuentan en las estadísticas
+- [x] Botón «Instalar en el escritorio» (PWA)
 
 ## Ideas para después
 - Sincronizar progreso entre dispositivos (Supabase)

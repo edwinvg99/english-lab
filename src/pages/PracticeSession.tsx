@@ -13,6 +13,7 @@ import { useSettings } from '../hooks/useSettings'
 import { useSpeak } from '../hooks/useSpeak'
 import { useTyping } from '../hooks/useTyping'
 import { db } from '../lib/db'
+import { misses } from '../lib/migrations'
 import { shuffle } from '../lib/random'
 import { elapsedMs, isDone, realErrors, typoCount, type TypingState } from '../lib/typing'
 import type { Item } from '../lib/types'
@@ -24,8 +25,8 @@ async function pickItems(source: Source, n: number): Promise<Item[]> {
     const attempts = await db.attempts.where('at').above(Date.now() - 30 * 864e5).toArray()
     const score = new Map<string, number>()
     for (const a of attempts) {
-      if (a.itemId.startsWith('s:')) continue
-      score.set(a.itemId, (score.get(a.itemId) ?? 0) + a.errors + a.hints * 2)
+      if (a.itemId.startsWith('s:') || a.itemId.startsWith('g:')) continue
+      score.set(a.itemId, (score.get(a.itemId) ?? 0) + misses(a, 2))
     }
     const ids = [...score.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([id]) => id)
     const items = (await db.items.bulkGet(ids)).filter((i): i is Item => Boolean(i))

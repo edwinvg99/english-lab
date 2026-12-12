@@ -9,6 +9,9 @@ import { db } from '../lib/db'
 import { dayKey, formatMinutes, streak } from '../lib/dates'
 import { daysSince } from '../lib/level'
 import { dueCount, newItemsForToday } from '../lib/srs'
+import { lessonById } from '../data/grammar'
+import { dueLessons, nextLesson } from '../lib/grammar'
+import { adaptPlan, lessonFromMistakes, SKILL_LABEL, skillStats } from '../lib/plan'
 import type { ActivityKind } from '../lib/types'
 
 interface Block {
@@ -107,6 +110,24 @@ export function Today() {
   const testDays = lastTest === undefined ? 0 : daysSince(lastTest?.at)
   const testDue = testDays === null || testDays >= 30
 
+  // Plan adaptativo: minutos según tus resultados de la semana y lección según tus errores.
+  const stats = useLiveQuery(async () => skillStats(await db.attempts.where('at').above(Date.now() - 7 * 864e5).toArray()), [])
+  const base = Object.fromEntries(PLAN.map((b) => [b.id, b.minutes]))
+  const { minutes, adjustment } = stats ? adaptPlan(base, stats) : { minutes: base, adjustment: null }
+  const lesson = useLiveQuery(async () => {
+    const done = new Set((await db.grammar.toCollection().primaryKeys()) as string[])
+    const texts = [
+      ...(await db.journal.orderBy('at').reverse().limit(10).toArray()).map((j) => j.text),
+      ...(await db.conversations.orderBy('at').reverse().limit(5).toArray()).flatMap((c) => c.messages.filter((m) => m.role === 'user').map((m) => m.text)),
+    ]
+    const fromMistakes = lessonFromMistakes(texts)
+    if (fromMistakes && !done.has(fromMistakes)) return { lesson: lessonById(fromMistakes)!, why: 'por un error que repites al escribir' }
+    const due = (await dueLessons())[0]
+    if (due) return { lesson: due, why: 'toca repasarla' }
+    const next = nextLesson(done)
+    return next ? { lesson: next, why: 'siguiente en la ruta' } : null
+  }, [])
+
   const secondsBy = (kinds: ActivityKind[]) => logs.filter((l) => kinds.includes(l.kind)).reduce((a, l) => a + l.seconds, 0)
   const total = logs.reduce((a, l) => a + l.seconds, 0)
   const goal = settings.dailyGoalMinutes * 60
@@ -194,7 +215,17 @@ export function Today() {
         <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
           {PLAN.map((b, i) => {
             const done = secondsBy(b.kinds)
-            const target = b.minutes * 60
+            const mins = minutes[b.id] ?? b.minutes
+            const target = mins * 60
+            const to = b.id === 'grammar' && lesson ? `/gramatica/${lesson.lesson.id}` : b.id === 'write' && adjustment?.to === 'write' ? '/dictado' : b.to
+            const note =
+              adjustment?.to === b.id
+                ? `+${adjustment.minutes} min: tu ${SKILL_LABEL[adjustment.stat.skill]} va en ${Math.round(adjustment.stat.rate * 100)} % limpio esta semana`
+                : adjustment?.from === b.id
+                  ? `−${adjustment.minutes} min: pasan a ${PLAN.find((x) => x.id === adjustment.to)?.title.toLowerCase()}`
+                  : b.id === 'grammar' && lesson
+                    ? `Hoy: ${lesson.lesson.title} (${lesson.why})`
+                    : null
             const complete = done >= target
             const Icon = b.icon
             return (
@@ -212,10 +243,11 @@ export function Today() {
                     <p className="text-[15px] font-medium">{b.title}</p>
                   </div>
                   <p className="mt-0.5 hidden text-sm text-muted sm:block">{b.why}</p>
+                  {note && <p className="mt-1 text-xs text-accent">{note}</p>}
                   <div className="mt-2.5 flex items-center gap-3">
                     <ProgressBar value={done / target} tone={complete ? 'ok' : 'accent'} className="max-w-40" />
                     <span className="whitespace-nowrap font-mono text-[11px] tabular-nums text-muted">
-                      {Math.round(done / 60)}/{b.minutes} min
+                      {Math.round(done / 60)}/{mins} min
                     </span>
                   </div>
                 </div>
@@ -226,9 +258,9 @@ export function Today() {
                       <span className="hidden sm:inline">Registrar</span>
                     </Button>
                   )}
-                  {b.to && (
+                  {to && (
                     <Link
-                      to={b.to}
+                      to={to}
                       aria-label={`Abrir ${b.title}`}
                       className="flex size-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-line-strong hover:text-fg"
                     >

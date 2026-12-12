@@ -2,11 +2,15 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconArrowRight } from '../components/icons'
 import { Button, PageHeader } from '../components/ui'
-import { SENTENCES } from '../data/sentences'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { sentencesFor } from '../data/sentences'
+import { db } from '../lib/db'
+import { recommendedDictation } from '../lib/plan'
 import { useSpeak } from '../hooks/useSpeak'
-import { DICTATION_LEVELS, type DictationLevel } from './modes'
+import { DICTATION_LABEL, DICTATION_LEVELS, type DictationLevel } from './modes'
 
 const LEVEL_TEXT: Record<DictationLevel, string> = {
+  inicio: 'Frases de 2 a 4 palabras. Para empezar a entrenar el oído.',
   A1: 'Frases cortas y presentes. Para calentar el oído.',
   A2: 'Pasado, futuro y frases del día a día en el trabajo.',
   B1: 'Presente perfecto, condicionales y frases más largas.',
@@ -15,7 +19,10 @@ const LEVEL_TEXT: Record<DictationLevel, string> = {
 export function Dictation() {
   const navigate = useNavigate()
   const { supported } = useSpeak()
-  const [level, setLevel] = useState<DictationLevel>('A1')
+  const recommended = useLiveQuery(async () => recommendedDictation(await db.attempts.where('mode').equals('dictation').toArray()), [])
+  const [picked, setPicked] = useState<DictationLevel | null>(null)
+  const level = picked ?? recommended ?? 'inicio'
+  const setLevel = setPicked
 
   return (
     <div className="animate-rise">
@@ -27,7 +34,7 @@ export function Dictation() {
         </p>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2">
         {DICTATION_LEVELS.map((l) => (
           <button
             key={l}
@@ -38,8 +45,11 @@ export function Dictation() {
             }`}
           >
             <div className="flex items-baseline justify-between">
-              <p className="display text-3xl">{l}</p>
-              <span className="font-mono text-xs text-faint">{SENTENCES.filter((s) => s.level === l).length} frases</span>
+              <p className="display text-3xl">{DICTATION_LABEL[l]}</p>
+              <span className="font-mono text-xs text-faint">
+                {l === recommended && <span className="mr-2 text-accent">recomendado</span>}
+                {sentencesFor(l).length} frases
+              </span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted">{LEVEL_TEXT[l]}</p>
           </button>
